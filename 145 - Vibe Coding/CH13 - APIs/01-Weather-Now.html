@@ -1,0 +1,2001 @@
+<!--
+  Vibe Coding - CSC 145 - Finger Lakes Community College
+  Lab: Weather Now
+  Chapter: Free APIs: live data, no keys
+
+  GENERATED FILE - do not edit. Built 2026-12-01 by build/build.py from
+  chapters/13-apis/01-weather.md. Edit the source, or shared/lab.css and shared/lab.js,
+  and rebuild. Anything changed here is overwritten on the next build.
+
+  This handout is one HTML file: the page, its styles, and its behavior all
+  live here. It follows the same spec block students use for their own apps,
+  on purpose - View Source and it should look like something you could have
+  made. The only thing it loads from outside is the two fonts.
+
+  Privacy: what is saved in this browser's local storage, on this device only -
+  which steps are marked done, the light/dark choice, and (on labs with a
+  report) a draft of the report so a refresh doesn't lose it. Nothing is sent
+  anywhere.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vibe Coding</title>
+
+  <!-- What names this lab. Written by the build from the source's header. -->
+  <script>
+    const LAB = {
+      title:   "Weather Now",
+      chapter: "Free APIs: live data, no keys",
+      time:    "About 35 minutes",
+      id:      "vibe-lab-weather"
+    };
+  </script>
+
+  <!-- Apply the saved light/dark choice BEFORE the page paints, so a student
+       who chose dark doesn't see a white flash on every load. Default is light. -->
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('vibe-theme') === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); }
+      } catch (e) { /* storage unavailable - stay light */ }
+    })();
+  </script>
+
+  <!-- The one external request in this file: the two course typefaces. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Comfortaa:wght@500;700&display=swap">
+
+  <style>
+    /*
+      Vibe Coding - lab handout stylesheet (SOURCE)
+      This file is inlined into every published handout by build/build.py.
+      Edit it here, run the build, and every lab picks up the change.
+      Never edit the <style> block inside a file in publish/ - it is overwritten.
+
+      Tokens and contrast reasoning: design document section 6.
+    */
+
+    /* ------------------------------------------------------------------
+       DESIGN TOKENS - LIGHT (the default)
+       Every color on the page goes through one of these names. Contrast
+       ratios are measured against white, the card color in light mode.
+       ------------------------------------------------------------------ */
+    :root {
+      color-scheme: light;
+
+      --ink:         #1a1523;   /* body text             17.87:1 */
+      --ink-soft:    #5b5468;   /* secondary text         7.21:1 */
+      --ink-faint:   #6f6880;   /* metadata, counts       5.29:1 */
+      --paper:       #ffffff;   /* page background */
+      --card:        #ffffff;   /* raised surfaces (they get a border instead of a tint) */
+      --line:        #e2dcec;   /* borders and rules */
+      --accent:      #9900ff;   /* brand purple: headings, buttons, numbers, focus rings (5.53:1 - passes for text on white) */
+      --accent-text: #7a00cc;   /* deeper purple for links and small labels (7.78:1) */
+      --accent-soft: #f3ebff;   /* tinted backgrounds */
+      --heading:     #9900ff;   /* headings use the brand purple in light mode */
+      --flag:        #a04a00;   /* troubleshooting cards (6.04:1) */
+      --danger:      #b3261e;   /* destructive actions (6.54:1) */
+      --on-accent:   #ffffff;   /* text on a purple fill (5.53:1 on #9900ff) */
+
+      --font-body:    "Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-display: "Comfortaa", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono:    ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+      --radius: 14px;
+      --gap: 1rem;
+      --measure: 44rem;   /* comfortable reading width */
+    }
+
+    /* ------------------------------------------------------------------
+       DESIGN TOKENS - DARK
+       The original course palette. Ratios are against --card (#1c1826).
+       Only the colors change; nothing about layout does.
+       ------------------------------------------------------------------ */
+    [data-theme="dark"] {
+      color-scheme: dark;
+
+      --ink:         #e8e6ed;   /* 14.05:1 */
+      --ink-soft:    #a09aad;   /*  6.39:1 */
+      --ink-faint:   #8a8397;   /*  4.53:1 */
+      --paper:       #12101a;
+      --card:        #1c1826;
+      --line:        #2f2a3d;
+      --accent:      #9900ff;   /* 3.41:1 - fine for components, NOT for small text on dark */
+      --accent-text: #b478ff;   /* 6.34:1 - the readable purple */
+      --accent-soft: #241338;
+      --heading:     #b478ff;   /* headings step up to the readable purple in dark mode */
+      --flag:        #ffa94d;   /* 9.13:1 */
+      --danger:      #ff8080;   /* 7.16:1 */
+      --on-accent:   #ffffff;
+    }
+
+    /* ------------------------------------------------------------------
+       BASE
+       ------------------------------------------------------------------ */
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 1.0625rem;      /* 17px */
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Comfortaa runs optically small and wide: a little extra size, no
+       negative letter-spacing. Headings are purple, per the course look. */
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      font-weight: 700;
+      letter-spacing: 0;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--heading);
+    }
+
+    p { margin: 0 0 1rem; }
+    p:last-child { margin-bottom: 0; }
+
+    a { color: var(--accent-text); }
+
+    code, kbd, pre { font-family: var(--font-mono); font-size: 0.95em; }
+
+    /* Inline code - filenames, tags, literal terms */
+    code {
+      background: var(--accent-soft);
+      color: var(--ink);
+      padding: 0.1em 0.4em;
+      border-radius: 6px;
+    }
+
+    /* Keyboard keys */
+    kbd {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 0.05em 0.45em;
+    }
+
+    /* One visible focus ring for everything focusable. */
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+
+    /* Skip link - invisible until a keyboard user tabs to it. */
+    .skip {
+      position: absolute; left: 1rem; top: -4rem;
+      background: var(--accent); color: var(--on-accent);
+      padding: 0.6rem 1rem; border-radius: 8px;
+      font-weight: 700; text-decoration: none; z-index: 10;
+    }
+    .skip:focus { top: 1rem; }
+
+    /* ------------------------------------------------------------------
+       LAYOUT
+       ------------------------------------------------------------------ */
+    .wrap {
+      width: min(100% - 2rem, var(--measure));
+      margin: 0 auto;
+      padding: 1.5rem 0 4rem;
+    }
+
+    /* The ribbon row: chapter + time on the left, theme toggle on the right. */
+    .ribbon {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .eyebrow {
+      color: var(--accent-text);
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 0;
+    }
+
+    h1 { font-size: clamp(1.8rem, 2.4vw + 1.2rem, 2.6rem); margin-bottom: 0.6rem; }
+
+    .lede { color: var(--ink-soft); font-size: 1.1rem; }
+
+    /* The "your tools may differ" note under the title. */
+    .tools-note {
+      color: var(--ink-faint);
+      font-size: 0.95rem;
+      border-left: 3px solid var(--line);
+      padding-left: 0.9rem;
+      margin: 1rem 0 0;
+    }
+
+    /* ------------------------------------------------------------------
+       PROGRESS - one segment per required step
+       ------------------------------------------------------------------ */
+    .progress { display: grid; gap: 0.5rem; margin: 1.5rem 0 2rem; }
+
+    /* One column per segment, however many the build wrote (3 required steps
+       on a build lab, 5 or 6 on a setup lab), so the bar always fills the width. */
+    .progress-bar {
+      display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+      gap: 4px; height: 10px;
+    }
+
+    .progress-bar span { background: var(--line); border-radius: 5px; transition: background 200ms ease; }
+    .progress-bar span.filled { background: var(--accent); }
+
+    .progress-text {
+      color: var(--ink-faint); font-size: 0.95rem;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+    }
+
+    /* ------------------------------------------------------------------
+       STEP CARDS
+       ------------------------------------------------------------------ */
+    .step {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      margin-bottom: var(--gap);
+      overflow: hidden;
+    }
+
+    .step.done { border-color: var(--accent); }
+
+    .step-head { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 1rem; }
+
+    .step-num {
+      flex: none; width: 2.1rem; height: 2.1rem;
+      display: grid; place-items: center; border-radius: 50%;
+      background: var(--accent-soft); color: var(--accent-text);
+      font-family: var(--font-display); font-weight: 700;
+    }
+
+    .step.done .step-num { background: var(--accent); color: var(--on-accent); }
+
+    /* The title is a button so the whole heading is clickable and
+       keyboard-reachable, styled to look like a heading. */
+    .step-toggle {
+      flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+      background: none; border: 0; padding: 0.25rem 0;
+      color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+    }
+
+    .step-toggle h2 { font-size: 1.2rem; }
+
+    /* Chevron that rotates when the card is open. */
+    .chev {
+      flex: none; width: 0.7rem; height: 0.7rem;
+      border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft);
+      transform: rotate(45deg); transition: transform 200ms ease; margin-right: 0.3rem;
+    }
+    .step-toggle[aria-expanded="true"] .chev { transform: rotate(-135deg); }
+
+    .step-body {
+      padding: 1.1rem 1rem 1.25rem calc(1rem + 2.1rem + 0.75rem);
+      border-top: 1px solid var(--line);
+    }
+    .step-body[hidden] { display: none; }
+
+    /* ------------------------------------------------------------------
+       OPTIONAL STEPS - Read it, Make it yours, Grow it, Keep it
+       Grouped after the required steps under one heading, each with a small
+       "Optional" tag. A dashed rule marks where the lab itself ends.
+       ------------------------------------------------------------------ */
+    .optional-group {
+      margin-top: 2rem; padding-top: 1.5rem;
+      border-top: 2px dashed var(--line);
+    }
+    .optional-intro { margin-bottom: 1rem; }
+    .optional-intro h2 { font-size: 1.2rem; color: var(--heading); margin-bottom: 0.35rem; }
+    .optional-intro h2:focus { outline: none; }            /* focused by script, not by the student */
+    .optional-intro h2:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    .optional-intro p { color: var(--ink-soft); margin: 0; }
+
+    /* The optional cards are a shade quieter: dashed border until marked done. */
+    .step.optional { border-style: dashed; }
+    .step.optional.done { border-style: solid; }
+
+    .step-tag {
+      display: inline-block; vertical-align: middle; margin-left: 0.5rem;
+      padding: 0.1em 0.55em; border-radius: 999px;
+      font-family: var(--font-body); font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.05em; text-transform: uppercase;
+      color: var(--accent-text); background: var(--accent-soft);
+    }
+
+    .step-body h3 {
+      font-size: 1.05rem;
+      margin: 1.4rem 0 0.6rem;
+    }
+
+    /* ------------------------------------------------------------------
+       BUTTONS
+       ------------------------------------------------------------------ */
+    .btn {
+      font: inherit; font-weight: 700; font-size: 0.95rem;
+      padding: 0.5rem 0.9rem; border-radius: 999px;
+      border: 2px solid var(--accent); background: transparent; color: var(--accent-text);
+      cursor: pointer; white-space: nowrap;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .btn:hover { background: var(--accent-soft); }
+
+    .btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+    .btn.solid { background: var(--accent); color: var(--on-accent); }
+    .btn.solid:hover { filter: brightness(1.08); }
+
+    .btn.quiet { border-color: var(--line); color: var(--ink-soft); font-weight: 400; }
+    .btn.quiet:hover { color: var(--ink); background: var(--accent-soft); }
+
+    .btn.danger { border-color: var(--line); color: var(--danger); }
+
+    /* The theme toggle is a quiet button with a little sun/moon glyph. */
+    .theme { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+    /* ------------------------------------------------------------------
+       PROMPT / SPEC BOXES
+       ------------------------------------------------------------------ */
+    .prompt { position: relative; margin: 1rem 0; }
+
+    .prompt pre {
+      margin: 0; padding: 3rem 1rem 1rem;      /* top room for the copy button */
+      background: var(--accent-soft);
+      border: 1px solid var(--line); border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+      line-height: 1.5; font-size: 0.95rem; color: var(--ink);
+    }
+
+    .prompt .copy { position: absolute; top: 0.6rem; right: 0.6rem; }
+
+    /* ------------------------------------------------------------------
+       CALLOUTS
+       .flag  - orange: a specific trap and how to get out of it
+       .note  - purple: the universal reminder (save, refresh)
+       .aside - a quiet side comment
+       ------------------------------------------------------------------ */
+
+    /* Troubleshooting cards are accordions: a <details> element, closed by
+       default, so a student scans the titles for their symptom and opens
+       only the one that matches. Native <details> is keyboard-accessible
+       with no script. Each card opens independently - two problems at once
+       is normal. */
+    .flag {
+      border: 1px solid var(--flag); border-left-width: 4px; border-radius: 10px;
+      margin: 0.6rem 0;
+      background: color-mix(in srgb, var(--flag) 7%, var(--card));
+    }
+
+    .flag summary, details.note summary {
+      cursor: pointer; list-style: none;
+      position: relative;                 /* anchors the chevron */
+      padding: 0.7rem 2.6rem 0.7rem 1rem; /* right padding leaves room for it */
+      font-weight: 700; color: var(--flag);
+    }
+    .flag summary::-webkit-details-marker, details.note summary::-webkit-details-marker { display: none; }
+
+    /* The same chevron the step cards use, so open/closed reads the same way.
+       Positioned absolutely so a <code> chunk inside the title flows inline
+       with the words instead of being pushed to the far side. */
+    .flag summary::after, details.note summary::after {
+      content: ""; position: absolute; right: 1.1rem; top: 50%;
+      width: 0.55rem; height: 0.55rem; margin-top: -0.45rem;
+      border-right: 2px solid var(--flag); border-bottom: 2px solid var(--flag);
+      transform: rotate(45deg); transition: transform 200ms ease;
+    }
+    .flag[open] summary::after, details.note[open] summary::after { transform: rotate(-135deg); margin-top: -0.15rem; }
+
+    /* The two "start here" cards are the same accordion as the orange
+       troubleshooting cards, in purple, because they apply to every lab
+       rather than to one symptom. These rules come after the .flag rules
+       above on purpose, so the purple wins.
+
+       NOTE ON THE NAME: ".note" is used by two different shapes in this
+       file. Here it is a <details> accordion (the universal troubleshooting
+       partial). Further down, under "::: note", it is a <div> callout with a
+       title. Those later rules are scoped as "div.note" so they cannot reach
+       these accordions. Keep it that way. */
+    details.note {
+      border: 1px solid var(--accent); border-left-width: 4px; border-radius: 10px;
+      margin: 0.6rem 0;
+      background: var(--accent-soft);
+    }
+    details.note summary { color: var(--accent-text); }
+    details.note summary::after { border-color: var(--accent-text); }
+    details.note .note-body { padding: 0 1rem 0.9rem; }
+    details.note .note-body p:last-child { margin-bottom: 0; }
+
+    .flag .flag-body { padding: 0 1rem 0.9rem; }
+    .flag .flag-body p:last-child { margin-bottom: 0; }
+
+    /* The folder tree: a text diagram of where files should be right now.
+       Shown in a figure with a caption saying the names may differ but the
+       shape must match. */
+    .tree { margin: 1rem 0; }
+    .tree pre {
+      margin: 0; padding: 0.9rem 1rem;
+      background: var(--accent-soft); border: 1px solid var(--line); border-radius: 10px;
+      font-size: 0.95rem; line-height: 1.5; color: var(--ink);
+      overflow-x: auto;                    /* a wide tree scrolls inside its box, never the page */
+    }
+    .tree .here { color: var(--accent-text); font-weight: 700; }
+    .tree figcaption { color: var(--ink-soft); font-size: 0.95rem; margin-top: 0.5rem; }
+
+    /* The per-browser shortcut table inside the Developer Console callout. */
+    .shortcuts { width: 100%; border-collapse: collapse; margin: 0.6rem 0 0.4rem; font-size: 0.95rem; }
+    .shortcuts th, .shortcuts td { text-align: left; padding: 0.35rem 0.5rem 0.35rem 0; vertical-align: top; }
+    .shortcuts th { font-weight: 700; color: var(--ink-soft); }
+    .shortcuts tr + tr td, .shortcuts tr + tr th { border-top: 1px solid var(--line); }
+
+    /* The two group labels above the accordions - "This lab", "Every lab". */
+    .group {
+      font-family: var(--font-body); font-size: 0.85rem; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--ink-faint); margin: 1.2rem 0 0.4rem;
+    }
+
+    .aside {
+      border-left: 4px solid var(--accent); padding: 0.2rem 0 0.2rem 1rem;
+      color: var(--ink-soft); margin: 1rem 0;
+    }
+
+    /* Read-it questions with reveals */
+    .q { border-top: 1px solid var(--line); padding: 0.9rem 0; }
+    .q:first-of-type { border-top: 0; padding-top: 0; }
+    .q p { margin-bottom: 0.5rem; }
+
+    .answer { margin-top: 0.6rem; padding: 0.7rem 0.9rem; background: var(--accent-soft); border-radius: 8px; }
+    .answer[hidden] { display: none; }
+
+    .step-body ol, .step-body ul { padding-left: 1.3rem; margin: 0 0 1rem; }
+    .step-body li { margin-bottom: 0.4rem; }
+
+    /* ------------------------------------------------------------------
+       DEFINITION OF DONE + LAB REPORT
+       ------------------------------------------------------------------ */
+    .panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1.25rem 1.5rem; margin-top: 2rem;
+    }
+
+    .panel h2 { font-size: 1.3rem; margin-bottom: 0.5rem; }
+
+    .panel .intro { color: var(--ink-soft); }
+
+    .field { display: grid; gap: 0.35rem; margin: 1.1rem 0; }
+
+    .field label { font-weight: 700; }
+
+    .field .help { color: var(--ink-faint); font-size: 0.92rem; font-weight: 400; }
+
+    .field input, .field textarea {
+      font: inherit; color: var(--ink); background: var(--paper);
+      border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.75rem;
+      width: 100%;
+    }
+
+    .field textarea { min-height: 5.5rem; resize: vertical; line-height: 1.5; }
+
+    .field input:focus, .field textarea:focus { border-color: var(--accent); }
+
+    .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-top: 1.25rem; }
+
+    .saved { color: var(--ink-faint); font-size: 0.92rem; }
+
+    /* ------------------------------------------------------------------
+       FOOTER
+       ------------------------------------------------------------------ */
+    footer {
+      margin-top: 2rem; color: var(--ink-faint); font-size: 0.9rem;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+    }
+
+    /* ------------------------------------------------------------------
+       SUBMIT CARD - the last thing on every lab
+       A wide rounded rectangle, outlined in the accent color, with a solid
+       accent block on the left (120px) holding an "open in another page"
+       icon, and the call to action centered in the rest. The whole card is
+       one link. The build writes the href from the lab's submit: line; the
+       instructor pastes the LMS link there. Two blank lines above it, as asked.
+       ------------------------------------------------------------------ */
+    .submit-card {
+      display: flex; align-items: stretch;
+      margin-top: 3.4rem;                       /* about two blank lines */
+      min-height: 84px;
+      border: 2px solid var(--accent); border-radius: 14px; overflow: hidden;
+      background: var(--card); color: var(--ink);
+      text-decoration: none; font-weight: 700; font-size: 1.15rem;
+    }
+    .submit-card .submit-icon {
+      flex: 0 0 120px; display: flex; align-items: center; justify-content: center;
+      background: var(--accent); color: #fff;
+    }
+    .submit-card .submit-icon svg { width: 40px; height: 40px; }
+    .submit-card .submit-text {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 1rem 1.25rem;
+    }
+    .submit-card:hover .submit-text, .submit-card:focus-visible .submit-text { text-decoration: underline; }
+    .submit-card:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; }
+
+    /* ------------------------------------------------------------------
+       VOCABULARY - clickable terms and their pop-up
+       The build inlines the definitions; shared/vocab.js wraps the first
+       mention of each term in a step in a .term-link and opens the <dialog>.
+       A term link looks like a word with a dotted accent underline, not a
+       button, so it reads as "you can ask about this word".
+       ------------------------------------------------------------------ */
+    .term-link {
+      all: unset;                                  /* drop the browser's button look */
+      font: inherit;                               /* the shorthand resets weight, so bold comes after it */
+      font-weight: 700;
+      color: var(--heading);                       /* the same purple as headings and titles */
+      cursor: help;
+      /* A dotted underline in the same purple. Bold and colored says "this word
+         matters"; the dots say "and you can click it for a definition". */
+      text-decoration: underline dotted currentColor 2px; text-underline-offset: 3px;
+      border-radius: 3px;
+    }
+    .term-link:hover { background: var(--accent-soft); }
+    .term-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    code .term-link { text-underline-offset: 2px; }
+
+    dialog.vocab {
+      border: 2px solid var(--accent); border-radius: 14px; padding: 0;
+      width: min(92vw, 30rem); max-height: 80vh; overflow: auto;
+      background: var(--card); color: var(--ink);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+    }
+    dialog.vocab::backdrop { background: rgba(26, 21, 35, 0.45); }
+    dialog.vocab .vocab-inner { padding: 1.1rem 1.25rem 1rem; }
+    dialog.vocab h3 { margin: 0 0 0.6rem; font-family: var(--font-display); color: var(--heading); font-size: 1.25rem; }
+    dialog.vocab p { margin: 0 0 0.6rem; line-height: 1.5; }
+    dialog.vocab pre.sample {
+      background: var(--accent-soft); border-left: 4px solid var(--accent);
+      padding: 0.6rem 0.8rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0 0.7rem; font-size: 0.9rem;
+    }
+    dialog.vocab .vocab-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+      margin: 0.8rem 0 0; padding-top: 0.7rem; border-top: 1px solid var(--line); font-size: 0.9rem;
+    }
+    dialog.vocab .vocab-foot a { color: var(--accent-text); font-weight: 700; }
+
+    /* Visually hidden, still read aloud. */
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap;
+    }
+
+    /* ------------------------------------------------------------------
+       THE PRINTED REPORT
+       #report-print is filled in by the script when the student clicks
+       "Preview and save as PDF". On screen it is hidden. When printing,
+       the rest of the page is hidden and only the report shows. The
+       browser's print dialog has "Save as PDF" - that is the PDF generator.
+       Links stay clickable in the PDF.
+       ------------------------------------------------------------------ */
+    #report-print { display: none; }
+
+    @media print {
+      @page { margin: 2cm; }
+
+      body { background: #fff; color: #000; font-size: 11pt; }
+      body.print-report .wrap { display: none; }
+      body.print-report #report-print { display: block; }
+
+      #report-print h1 { color: #9900ff; font-size: 20pt; margin-bottom: 0.2rem; }
+      #report-print h2 { color: #9900ff; font-size: 13pt; margin: 1.2rem 0 0.3rem; }
+      #report-print .meta { color: #444; margin: 0 0 1rem; }
+      #report-print .meta a { color: #7a00cc; }
+      #report-print .qa { break-inside: avoid; margin-bottom: 0.9rem; }
+      #report-print .qa .question { font-weight: 700; margin: 0 0 0.2rem; }
+      #report-print .qa .response { white-space: pre-wrap; margin: 0; padding: 0.4rem 0.6rem; border-left: 3px solid #9900ff; }
+      #report-print .steps { margin: 0; padding-left: 1.2rem; }
+      #report-print .footer { margin-top: 1.5rem; color: #666; font-size: 9pt; border-top: 1px solid #ccc; padding-top: 0.5rem; }
+    }
+
+    /* ------------------------------------------------------------------
+       WATCH PANEL - an optional video tutorial for the lab
+       A <details> that sits between the progress bar and step 1. Not a
+       step: it has no Mark done and does not count toward progress. Open
+       by default when present. The generator emits it commented out unless
+       the lab's source has a video: line.
+       ------------------------------------------------------------------ */
+    .watch {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      margin-bottom: var(--gap); overflow: hidden;
+    }
+    .watch summary {
+      cursor: pointer; list-style: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+      padding: 0.9rem 1rem;
+      font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--heading);
+    }
+    .watch summary::-webkit-details-marker { display: none; }
+    .watch summary .len { font-family: var(--font-body); font-weight: 400; font-size: 0.9rem; color: var(--ink-faint); }
+    .watch .watch-body { padding: 0 1rem 1rem; }
+    .watch .transcript { font-size: 0.9rem; color: var(--ink-soft); margin-top: 0.6rem; }
+
+    /* A responsive 16:9 video frame. Same convention as the CSC 150 pages:
+       the wrapper governs the size; any width on the iframe itself is ignored. */
+    .embed {
+      width: 100%; aspect-ratio: 16 / 9;
+      background: var(--accent-soft); border-radius: 10px; overflow: hidden;
+    }
+    .embed iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+    /* ------------------------------------------------------------------
+       DEMO CARD - a link to the instructor's finished version of the lab
+       Lives at the end of Picture it. Emitted commented out unless the
+       lab's source has a demo: line.
+       ------------------------------------------------------------------ */
+    .demo-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      margin-top: 1rem; padding: 0.9rem 1.1rem;
+      border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px;
+      background: var(--accent-soft); color: var(--ink); text-decoration: none;
+    }
+    .demo-card:hover { border-color: var(--accent); }
+    .demo-card .demo-label { font-weight: 700; color: var(--accent-text); display: block; font-size: 0.85rem; letter-spacing: 0.05em; text-transform: uppercase; }
+    .demo-card .demo-title { display: block; }
+    .demo-card .demo-arrow { color: var(--accent-text); font-size: 1.4rem; flex: none; }
+    /* The words and the arrow share one row, whether or not there is a picture. */
+    .demo-card .demo-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; }
+
+    /* With a picture (demo-image:), the picture sits on top of the card:
+       always 16:9, rounded corners, a soft shadow. object-fit: cover means a
+       picture that is not quite 16:9 is trimmed at the edges, never squashed. */
+    .demo-card.has-thumb { flex-direction: column; align-items: stretch; padding: 1rem 1.1rem; }
+    .demo-thumb {
+      display: block; width: 100%; height: auto;
+      aspect-ratio: 16 / 9; object-fit: cover;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(26, 21, 35, 0.18), 0 1px 3px rgba(26, 21, 35, 0.12);
+      background: var(--line);                 /* shows while the picture loads */
+    }
+    [data-theme="dark"] .demo-thumb { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4); }
+    .demo-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+    /* ------------------------------------------------------------------
+       SMALL SCREENS
+       ------------------------------------------------------------------ */
+    @media (max-width: 520px) {
+      body { font-size: 1rem; }
+      /* Mark done drops under the title instead of squeezing it. */
+      .step-head { flex-wrap: wrap; }
+      .step-toggle { flex: 1 0 calc(100% - 2.1rem - 0.75rem); }
+      .step-head .btn { margin-left: calc(2.1rem + 0.75rem); }
+      .step-body { padding-left: 1rem; }
+    }
+
+    /* ------------------------------------------------------------------
+       THE TOP BAR
+       Carries the lab's name, the field guide button, and the theme toggle.
+
+       It sticks to the top of whatever is actually scrolling:
+         - a phone inside the LMS (the frame is screen-height, the page
+           scrolls inside it) - it follows you down
+         - a page opened directly on the web - it follows you down
+         - a desktop inside the LMS - the frame is sized to the whole page,
+           so nothing scrolls inside it and the bar simply sits at the top.
+           That is correct rather than broken, and if the frame is ever given
+           a fixed height the bar starts sticking with no change here.
+       ------------------------------------------------------------------ */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      width: min(100% - 2rem, var(--measure));
+      margin: 0 auto;
+      padding: 0.5rem 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    /* The name truncates rather than wrapping, so the bar is always one line
+       tall and never eats the screen on a phone. */
+    .topbar-title {
+      margin: 0;
+      min-width: 0;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--heading);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    /* The guide button is an <a>, so it needs the bits a <button> gets free. */
+    .guide-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      text-decoration: none;
+    }
+
+    .guide-arrow { font-size: 0.85em; opacity: 0.7; }
+
+    /* Narrow screens: the guide button keeps its words, because they are the
+       ones that say what is on the other end. The theme toggle keeps only its
+       moon, because everybody already knows what that does. */
+    @media (max-width: 34rem) {
+      .topbar-title { font-size: 0.85rem; }
+      .theme #theme-label { display: none; }
+    }
+
+    /* ---------------------------------------------------------------------
+       Quotes. An inset block for something being quoted back at the reader -
+       a line of the specification, a bug report, a prompt about to be sent.
+       The accent bar down the left says "this is somebody else's words"
+       without needing quotation marks.
+       --------------------------------------------------------------------- */
+    blockquote {
+      margin: 1.1rem 0;
+      padding: 0.85rem 1.1rem 0.85rem 1.25rem;
+      border-left: 4px solid var(--accent);
+      background: var(--card);
+      border-radius: 0 6px 6px 0;
+    }
+    blockquote > :first-child { margin-top: 0; }
+    blockquote > :last-child  { margin-bottom: 0; }
+    blockquote ul,
+    blockquote ol { margin: 0; padding-left: 1.2rem; }
+
+    /* ---------------------------------------------------------------------
+       The Tools page. One card per tool, so the page scans as a list of
+       things rather than as an article you have to read.
+       --------------------------------------------------------------------- */
+    .reading .tool {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem 1.25rem;
+      margin: 1.1rem 0;
+    }
+    .reading .tool h3 { margin-top: 0; }
+    .reading .tool > :last-child { margin-bottom: 0; }
+
+    /* The link that opens a tool. Looks like a button, is a real link, so
+       middle-click and "open in new tab" both still work. */
+    .tool-link {
+      display: inline-block;
+      padding: 0.55rem 1rem;
+      border: 2px solid var(--accent);
+      border-radius: var(--radius);
+      color: var(--heading);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .tool-link:hover,
+    .tool-link:focus-visible { background: var(--accent); color: var(--on-accent); }
+
+    /* The bookmarklet. Grabbable rather than clickable, and it says so. */
+    .drag-me { cursor: grab; }
+
+    .reading .tool table { width: 100%; border-collapse: collapse; margin: 0.9rem 0 0; }
+    .reading .tool th,
+    .reading .tool td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); }
+    .reading .tool th { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+    .reading .tool tr:last-child td { border-bottom: 0; }
+
+    .lede-note { color: var(--ink-soft); }
+
+    /* ---------------------------------------------------------------------
+       The chapter overview page. One card per page in the chapter, so the
+       list says what each thing is and how long it takes before anybody
+       clicks anything.
+       --------------------------------------------------------------------- */
+    .overview-list { list-style: none; margin: 1.2rem 0 0; padding: 0; counter-reset: ov; }
+    .overview-item {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 0.95rem 1.1rem 1.05rem;
+      margin: 0 0 0.75rem;
+    }
+    /* The anchor lab - the one that gets handed in - is marked, not hidden. */
+    .overview-item.is-anchor { border-color: var(--accent); }
+
+    .overview-link {
+      font-family: var(--font-display);
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--heading);
+      text-decoration: none;
+    }
+    .overview-link:hover,
+    .overview-link:focus-visible { text-decoration: underline; }
+
+    .overview-meta { margin: 0.4rem 0 0; display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .overview-kind {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      padding: 0.16rem 0.5rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+    .overview-kind.is-anchor-tag { background: var(--accent); color: var(--on-accent); }
+    .overview-time { font-size: 0.88rem; color: var(--ink-soft); }
+    .overview-lede { margin: 0.5rem 0 0; color: var(--ink-soft); }
+    .overview-note { color: var(--ink-soft); }
+    .overview-foot { margin-top: 1.4rem; }
+
+    /* ---------------------------------------------------------------------
+       ::: video - a clip placed exactly where it is needed. (The header's
+       video: field is the other thing: "watch this first", near the top.)
+       --------------------------------------------------------------------- */
+    figure.video { margin: 1.3rem 0; }
+    .video-frame {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+    figure.video figcaption {
+      margin-top: 0.55rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: baseline;
+    }
+    .video-title { font-weight: 700; color: var(--heading); }
+    .video-length { font-size: 0.88rem; color: var(--ink-soft); }
+    .video-transcript-link { font-size: 0.88rem; }
+
+    /* A pasted transcript. Closed by default - a ten-minute one would otherwise
+       push the rest of the page off the screen. */
+    .video-transcript { margin-top: 0.6rem; }
+    .video-transcript > summary { cursor: pointer; font-weight: 700; color: var(--heading); }
+    .video-transcript-body {
+      margin-top: 0.6rem;
+      padding: 0.85rem 1rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      /* pre-wrap, NOT <pre>: keeps the line breaks and blank lines exactly as
+     pasted, but still wraps instead of scrolling sideways on a phone. */
+  white-space: pre-wrap;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  max-height: 24rem;
+  overflow-y: auto;
+}
+
+/* ---------------------------------------------------------------------
+   Tables. Written in Markdown with pipes; see the dialect notes at the
+   top of build/mdparse.py. Kept quiet on purpose - a table in a handout
+   is a reference, not a feature.
+   --------------------------------------------------------------------- */
+.wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.1rem 0;
+  font-size: 0.97rem;
+}
+.wrap th,
+.wrap td {
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.wrap thead th {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+  border-bottom: 2px solid var(--line);
+}
+.wrap tbody tr:last-child td { border-bottom: 0; }
+.wrap tbody tr:hover { background: var(--card); }
+
+/* On a narrow screen a wide table would push the page sideways. Let the
+   table itself scroll instead of the whole handout. */
+@media (max-width: 34rem) {
+  .wrap table { display: block; overflow-x: auto; }
+}
+
+/* ---------------------------------------------------------------------
+   ``` fenced code blocks. readings get this from reading.css; labs and
+   setup pages had nothing, so a fenced block in a lab came out as bare
+   monospace with no box around it. Same values as the reading rule, so a
+   sample looks the same whichever kind of page it lands on.
+   --------------------------------------------------------------------- */
+.wrap pre.sample {
+  background: var(--accent-soft);
+  border-left: 4px solid var(--accent);
+  padding: 0.8rem 1rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 0.8rem 0 1rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* ---------------------------------------------------------------------
+   ::: note - a callout with a heading, for something that should stop
+   the reader. .aside is the quiet cousin: a thin rule in the margin and
+   no title. A note is a filled box, because it is meant to interrupt.
+
+   IMPORTANT - why every selector here says "div.note" and not just
+   ".note": the class name is already taken. The universal troubleshooting
+   partial up in the CALLOUTS section uses <details class="note"> for the
+   purple "start here" accordions. A bare .note rule down here would come
+   later in the file and win, which would hand those accordions a padding
+   they do not want and flatten their 4px left bar. The two shapes are
+   told apart by their ELEMENT: the directive emits a <div>, the partial
+   emits a <details>. So this block stays element-scoped. If you ever add
+   a note rule, scope it the same way.
+   --------------------------------------------------------------------- */
+div.note {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 0.95rem 1.15rem;
+  margin: 1.2rem 0;
+}
+div.note .note-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--heading);
+  margin: 0 0 0.45rem;
+}
+div.note > :last-child { margin-bottom: 0; }
+  </style>
+</head>
+
+<body>
+  <a class="skip" href="#main">Skip to the steps</a>
+
+  <!-- The top bar. Sticks to the top of whatever is scrolling; see lab.css. -->
+  <div class="topbar">
+    <div class="topbar-inner">
+      <p class="topbar-title" id="topbar-title"></p>
+      <div class="topbar-actions">
+        <a class="btn quiet guide-link" href="https://corydave.github.io/websitetest/mc/csc-145/13-apis/00-The-Field-Guide-to-Free-APIs.html#ask" target="_blank" rel="noopener"><span class="guide-label">Asking with a web address</span><span aria-hidden="true" class="guide-arrow">↗</span><span class="sr-only"> (field guide, opens in a new tab)</span></a>
+        <button class="btn quiet theme" id="theme-toggle" aria-pressed="false">
+          <span aria-hidden="true" id="theme-glyph">&#9790;</span>
+          <span id="theme-label">Dark mode</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+
+    <header class="lab-head">
+      <p class="eyebrow" id="lab-ribbon"></p>
+      <h1 id="lab-title"></h1>
+      <p class="lede">Type any town on Earth and see its weather now and for five days - live data from a free API, with your favorite places saved.</p>
+      <p class="tools-note">These instructions say <strong>TXTEDTR</strong> and a folder called <code>vibe-coding</code>. Those are our conventions, not requirements. If you use Notepad++, VS Code, or a folder with a different name, everything here still works - swap in your names as you read.</p>
+    </header>
+
+    <!-- One segment per step. The build writes the count, so a checklist lab
+         with five steps and a build lab with seven both get the right bar. -->
+    <div class="progress" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="progress">
+      <div class="progress-bar" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="progress-text">
+        <span id="progress-label">0 of 3 steps done</span>
+        <span>Your progress is saved on this device</span>
+      </div>
+    </div>
+
+    <!-- WATCH PANEL - a video tutorial for this lab. Sits above the steps, is not a step,
+         and does not count toward progress. To turn it on: put the embed URL on the
+         video: line in the lab source (and video-length:, transcript: if you have them)
+         and rebuild - or replace the example URL below and remove this comment's markers.
+    <details class="watch" open>
+      <summary><span>Watch first</span><span class="len"></span></summary>
+      <div class="watch-body">
+        <div class="embed">
+          <iframe src="https://example.com/your-video-embed" title="Video tutorial for this lab" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>
+        </div>
+      </div>
+    </details>
+    -->
+
+    <main id="main">
+      <!-- ============ 1 - PICTURE IT ============ -->
+      <section class="step" data-step="1" data-beat="picture">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">1</span>
+          <button class="step-toggle" aria-expanded="true" aria-controls="body-1">
+            <h2><span class="step-title">Picture it</span></h2>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+          <button class="btn mark" aria-pressed="false">Mark done</button>
+        </div>
+        <div class="step-body" id="body-1">
+          <p>Every app you have built knew everything it would ever show the moment you saved it. Today's app knows nothing - until you ask.</p>
+          <p>Type a town. Your app sends the name to a free weather service called <strong>Open-Meteo</strong>, gets back where that town is, then asks for the weather there - and shows it: the temperature now, what it feels like, and the next five days. Star the places you care about, and they are there tomorrow.</p>
+          <p>No account, no key, no server of your own. Just two questions, each one a web address. Field guide section 2 shows you how to read one.</p>
+          <p><strong>Definition of Done:</strong> Your weather app is online, finds a place by name, shows the weather now and for the next five days from Open-Meteo, remembers your favorite places after a refresh, credits Open-Meteo, and shows a friendly message when it cannot reach the service.</p>
+          <a class="demo-card" href="https://corydave.github.io/vibe-coding/weather/" target="_blank" rel="noopener">
+            <span class="demo-row">
+              <span><span class="demo-label">See Example</span><span class="demo-title">Open the instructor’s version in a new tab</span></span>
+              <span class="demo-arrow" aria-hidden="true">→</span>
+            </span>
+          </a>
+        </div>
+      </section>
+      <!-- ============ 2 - ASK FOR IT ============ -->
+      <section class="step" data-step="2" data-beat="ask">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">2</span>
+          <button class="step-toggle" aria-expanded="false" aria-controls="body-2">
+            <h2><span class="step-title">Ask for it</span></h2>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+          <button class="btn mark" aria-pressed="false">Mark done</button>
+        </div>
+        <div class="step-body" id="body-2" hidden>
+          <p><strong>Look first.</strong> Paste this address into your browser's address bar and press Enter:</p>
+          <pre class="sample"><code>https://geocoding-api.open-meteo.com/v1/search?name=Canandaigua&amp;count=3</code></pre>
+          <p>That is the first question your app will ask: <em>where is Canandaigua?</em> The answer is JSON - three places, each with a <code>latitude</code> and <code>longitude</code>. Change the name to your own town and try again.</p>
+          <p><strong>Now build.</strong> Start a new chat and paste this:</p>
+          <div class="prompt">
+            <button class="btn copy" data-copy="prompt-1">Copy the app prompt</button>
+            <pre id="prompt-1">Build a weather app called "Weather Now" using the free Open-Meteo API, which needs no key. I type a town or city; use the Open-Meteo geocoding API to find matching places. If there is more than one, show them as buttons with the region and country so I can pick. Then use the Open-Meteo forecast API to show the weather there now (temperature, feels like, wind, and a description in words) and for the next five days (high, low, chance of rain or snow). Turn Open-Meteo's weather codes into plain words, with an emoji that screen readers skip. Let me switch between Fahrenheit and Celsius. Let me add and remove favorite places, saved in localStorage, and show the first favorite when the app opens. Show a "Searching..." message while it works, and a friendly message if nothing is found or the service cannot be reached. Works great on a phone.</pre>
+          </div>
+          <p><strong>Then paste the specification at the end</strong>, exactly as it is:</p>
+          <div class="prompt">
+            <button class="btn copy" data-copy="spec-block">Copy specification</button>
+            <pre id="spec-block">Build it to this specification:
+
+# SPECIFICATIONS
+
+* Everything in one single HTML file - HTML, CSS, and JavaScript together
+* No build tools - no React, Vue, or anything requiring npm
+* Libraries are welcome - load each one from its official source or a major CDN (cdnjs or jsDelivr), pinned to an exact version number, and list every library in a comment at the top of the file: its name, version, where it comes from, and what it does
+* Use vanilla JavaScript only
+* Fully responsive - works on phone, tablet, and desktop
+* Fully accessible - semantic HTML, ARIA labels, keyboard navigation
+* No data sent to any server - everything runs in the browser only
+* Versioning in comments (e.g., // v1.0 - initial build)
+* Very descriptive JavaScript comments explaining each code block in plain language
+* If the app has teacher-editable content (words, questions, names, data), store it in a clearly labeled array or object at the very top of the JavaScript - not scattered through the code - so it is easy to find and update without touching anything else</pre>
+          </div>
+          <p><strong>Then this.</strong> It makes one exception to the specification, on purpose (section 4 of the field guide explains why):</p>
+          <div class="prompt">
+            <button class="btn copy" data-copy="prompt-2">Copy the API exception</button>
+            <pre id="prompt-2">One exception to the specification above: instead of "No data sent to any server", this app may request data from Open-Meteo (geocoding-api.open-meteo.com and api.open-meteo.com) and nowhere else. Send only the place name I type and the latitude and longitude of the place I pick - nothing personal. Say so in one line on the page. Treat everything that comes back as plain text, never as HTML. Ask only when I press a button, never on a timer. Add a credit line: "Weather data by Open-Meteo.com", linking to open-meteo.com. Start the name of everything saved in localStorage with "weather-".</pre>
+          </div>
+        </div>
+      </section>
+      <!-- ============ 3 - RUN IT ============ -->
+      <section class="step" data-step="3" data-beat="run">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">3</span>
+          <button class="step-toggle" aria-expanded="false" aria-controls="body-3">
+            <h2><span class="step-title">Run it</span></h2>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+          <button class="btn mark" aria-pressed="false">Mark done</button>
+        </div>
+        <div class="step-body" id="body-3" hidden>
+          <ol>
+            <li>Make a folder called <code>weather</code> in <code>vibe-coding</code> and save the code in it as <code>index.html</code>. Open it in Chrome.</li>
+            <li><strong>Search for your town.</strong> Pick it if more than one comes up. Is the temperature about right? Look out of the window, or check a weather site.</li>
+            <li><strong>Search for a name with many matches</strong> - <em>Springfield</em>, <em>Paris</em>, <em>Portland</em>. Can you tell them apart from the buttons?</li>
+            <li><strong>Watch the conversation.</strong> Open the Developer Tools, choose the <strong>Network</strong> tab, and search again. Two new lines appear: the place question and the weather question. Click each one and look at what was sent and what came back.</li>
+            <li><strong>Star two places</strong> as favorites and <strong>refresh</strong>. Still there?</li>
+            <li><strong>Break it on purpose.</strong> Turn off your Wi-Fi and press a favorite. You should get a friendly message, not a blank page. Turn the Wi-Fi back on.</li>
+            <li><strong>Put it online</strong>: drag the <code>weather</code> folder onto your repository on <code>github.com</code>, wait a minute, and open its <code>github.io</code> address. Add it to your hub page.</li>
+          </ol>
+          <figure class="tree">
+            <pre role="img" aria-label="Folder diagram. The vibe-coding folder contains the app folders from earlier chapters and a new folder called weather holding index.html.">vibe-coding/
+├── ...
+└── weather/
+    └── index.html   <span class="here">← this lab</span></pre>
+            <figcaption>One file again. The weather itself is never saved - only your favorite places and your choice of degrees.</figcaption>
+          </figure>
+
+          <h3>Troubleshooting</h3>
+          <p>Every lab has a few ways to go sideways. None of them mean you did something wrong - they mean you’re doing the lab. Scan the titles for what you’re seeing and open that one.</p>
+
+          <h4 class="group">Start here</h4>
+
+          <details class="note">
+            <summary>Nothing changed after you fixed something?</summary>
+            <div class="note-body">
+              <p>Did you save? Did you refresh? Both, every time. Edit → save → switch to the browser → refresh. Most “it’s broken” moments this semester are one of those two steps skipped.</p>
+            </div>
+          </details>
+
+          <details class="note" id="console">
+            <summary>Open the Developer Console - it tells you what broke, and where</summary>
+            <div class="note-body">
+              <p>Your browser has a hidden panel that reports exactly what went wrong and <strong>which line it went wrong on</strong> - even when the page itself shows nothing. That’s far more useful than guessing, and it’s what you paste to the AI. Open it with:</p>
+              <table class="shortcuts">
+                <tr><th scope="row">Chrome, Edge, Brave</th><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> (Mac: <kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>J</kbd>)</td></tr>
+                <tr><th scope="row">Firefox</th><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> (Mac: <kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>K</kbd>)</td></tr>
+                <tr><th scope="row">Safari</th><td>Once: Safari → Settings → Advanced → turn on <em>Show features for web developers</em>. Then <kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>C</kbd></td></tr>
+                <tr><th scope="row">Any browser</th><td>Right-click the page → <strong>Inspect</strong> → click the <strong>Console</strong> tab</td></tr>
+              </table>
+              <p>What you’re looking for: <strong>red lines</strong>. Each one has a message (what broke) and, at the right, a file name and a number like <code>countdown.html:42</code> (where - line 42). Copy the message exactly and paste it to the AI. The line number tells you where to look in your editor if you’re curious.</p>
+            </div>
+          </details>
+
+          <h4 class="group">This lab</h4>
+
+          <details class="flag">
+            <summary><strong>It says no places found, but the town is real.</strong></summary>
+            <div class="flag-body">
+              <p>Check the spelling, and try without the state or country - <em>"Canandaigua"</em>, not <em>"Canandaigua, NY"</em>. Very small places may not be listed; try the nearest bigger town.</p>
+            </div>
+          </details>
+          <details class="flag">
+            <summary><strong>The temperature looks wrong.</strong></summary>
+            <div class="flag-body">
+              <p>Check whether it is showing Celsius when you expected Fahrenheit. Then check the place: there are many Springfields. If the days are off by one, ask the AI to <em>"use timezone auto in the forecast request."</em></p>
+            </div>
+          </details>
+          <details class="flag">
+            <summary><strong>Nothing happens when I search.</strong></summary>
+            <div class="flag-body">
+              <p>Open the Developer Tools. In <strong>Console</strong>, a red line tells you what broke - paste it into the AI. In <strong>Network</strong>, if no request appears at all, the app never asked; if one appears in red, click it to see why.</p>
+            </div>
+          </details>
+          <details class="flag">
+            <summary><strong>The Console says something about CORS.</strong></summary>
+            <div class="flag-body">
+              <p>The app is asking a different address from the one in your exception, or a typo crept into it. Tell the AI: <em>"use exactly geocoding-api.open-meteo.com and api.open-meteo.com."</em></p>
+            </div>
+          </details>
+          <details class="flag">
+            <summary><strong>I added a "Use my location" button and it does nothing.</strong></summary>
+            <div class="flag-body">
+              <p>Your browser asks first - look for a small box near the address bar and choose Allow. Some browsers only share location with pages on a real <code>https://</code> address, so try it from your <code>github.io</code> address.</p>
+            </div>
+          </details>
+
+          <h4 class="group">Every lab</h4>
+
+          <details class="flag">
+            <summary>A blank page, or red text on it</summary>
+            <div class="flag-body">
+              <p>The file is fine. Something in it broke - and a blank page is the browser giving up quietly rather than telling you. <strong>Open the Developer Console</strong> (see above). There will almost always be a red line there, even though the page shows nothing. <strong>Copy the exact message</strong> - not “it’s broken” - and paste it to the AI with “I got this error.” Then copy the fixed code, paste it over everything, save, refresh.</p>
+              <p>This is the loop: console → red text → copy it exactly → paste it back. You’ll use it all semester, and the difference between quoting the error and describing it is enormous.</p>
+            </div>
+          </details>
+
+          <details class="flag">
+            <summary>Double-clicking opens the code, not the page</summary>
+            <div class="flag-body">
+              <p>Your computer sent the <code>.html</code> file to a text editor. Right-click the file → <strong>Open with</strong> → pick your browser. Or drag the file onto an open browser window.</p>
+            </div>
+          </details>
+
+          <details class="flag">
+            <summary>The file ends in <code>.html.txt</code></summary>
+            <div class="flag-body">
+              <p>Your editor added <code>.txt</code>. If you can’t see file extensions, turn them on (Mac: Finder → Settings → Advanced. Windows: File Explorer → View → File name extensions). Then rename the file to end in <code>.html</code> and nothing else.</p>
+            </div>
+          </details>
+
+          <details class="flag">
+            <summary>Blank page, and the console is empty too</summary>
+            <div class="flag-body">
+              <p>No red line and nothing on the page usually means the browser never got a whole page. Scroll to the bottom of your file - it should end with <code>&lt;/html&gt;</code>. If it doesn’t, you copied only part of the code: go back to the AI’s reply and use the <strong>Copy</strong> button on the code block, not select-and-drag. Also check the file really ends in <code>.html</code> and not <code>.txt</code>.</p>
+            </div>
+          </details>
+
+          <details class="flag">
+            <summary>The AI gave you two or three separate files</summary>
+            <div class="flag-body">
+              <p>Sometimes it splits the HTML, CSS, and JavaScript apart even when asked not to. Tell it: <em>“put everything in one HTML file, please.”</em> That line in the specification is there for exactly this.</p>
+            </div>
+          </details>
+
+          <details class="flag">
+            <summary>You pasted through a Word document or email first</summary>
+            <div class="flag-body">
+              <p>Word-processor-shaped things turn straight quotes <code>"</code> into curly ones <code>“ ”</code>, and code can’t read curly quotes. Go back to the AI’s code block and copy it straight into your editor.</p>
+            </div>
+          </details>
+
+          <details class="flag">
+            <summary>You can’t find the file you saved</summary>
+            <div class="flag-body">
+              <p>It probably landed in Downloads. Search your computer for the file name you gave it, move it into your course folder, and from now on use <strong>Save as</strong> and pick the folder deliberately.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+      <!-- ============ OPTIONAL: GO FURTHER ============ -->
+      <div class="optional-group" role="group" aria-labelledby="optional-title">
+        <div class="optional-intro">
+          <h2 id="optional-title" tabindex="-1">Optional: go further</h2>
+          <p>The three steps above are the lab. If your app meets the Definition of Done, you're finished.
+          These are for when you have time and want more - do any of them, all of them, or none.</p>
+        </div>
+      <!-- ============ 4 - READ IT (OPTIONAL) ============ -->
+      <section class="step optional" data-step="4" data-beat="read">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">4</span>
+          <button class="step-toggle" aria-expanded="false" aria-controls="body-4">
+            <h2><span class="step-title">Read it</span><span class="step-tag">Optional</span></h2>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+          <button class="btn mark" aria-pressed="false">Mark done</button>
+        </div>
+        <div class="step-body" id="body-4" hidden>
+          <div class="q">
+            <p><strong>In the Network tab, what exactly left your computer?</strong></p>
+            <button class="btn quiet reveal" aria-expanded="false" aria-controls="ans-1">Show answer</button>
+            <div class="answer" id="ans-1" hidden>The town name you typed, in the first question, then two numbers - latitude and longitude - in the second. Nothing else: no name, no account, nothing saved on your device. That is the exception you wrote, doing what it said. If you ever see an API request carrying more than the question needs, that is worth asking the AI about.</div>
+          </div>
+          <div class="q">
+            <p><strong>Why does the app ask two questions instead of one?</strong></p>
+            <button class="btn quiet reveal" aria-expanded="false" aria-controls="ans-2">Show answer</button>
+            <div class="answer" id="ans-2" hidden>Because the forecast API does not understand town names - it only understands positions on the map. So the app asks one API <em>where</em> the town is, then hands those numbers to the other. Chaining small questions like this is how most apps use APIs, and it is the same idea as your AI tech stack: each part does one job.</div>
+          </div>
+          <div class="q">
+            <p><strong>Gemini needed a key and a server. Why does this not?</strong></p>
+            <button class="btn quiet reveal" aria-expanded="false" aria-controls="ans-3">Show answer</button>
+            <div class="answer" id="ans-3" hidden>Every Gemini answer costs real computing power, so Google needs to know whose account pays. Open-Meteo chose to be free for everyday use: no key, and no way to run up anybody's bill. It keeps things fair with <strong>rate limits</strong> instead - ask too often and it stops answering for a while. That is why your exception said <em>only when I press a button</em>.</div>
+          </div>
+        </div>
+      </section>
+      <!-- ============ 5 - MAKE IT YOURS (OPTIONAL) ============ -->
+      <section class="step optional" data-step="5" data-beat="yours">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">5</span>
+          <button class="step-toggle" aria-expanded="false" aria-controls="body-5">
+            <h2><span class="step-title">Make it yours</span><span class="step-tag">Optional</span></h2>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+          <button class="btn mark" aria-pressed="false">Mark done</button>
+        </div>
+        <div class="step-body" id="body-5" hidden>
+          <p>Make it yours. Open <code>index.html</code> in TXTEDTR, find the starting favorites in the list at the top of the script, and change them to places you care about - home, work, where family lives. Save and refresh.</p>
+          <p>Then add one thing a weather report never tells you:</p>
+          <div class="prompt">
+            <button class="btn copy" data-copy="prompt-3">Copy prompt</button>
+            <pre id="prompt-3">Add a short "What to wear" line under the current weather, based on the temperature, the wind and the chance of rain or snow - like "Coat and gloves" or "T-shirt weather". Keep everything else exactly the same.</pre>
+          </div>
+        </div>
+      </section>
+      <!-- ============ 6 - GROW IT (OPTIONAL) ============ -->
+      <section class="step optional" data-step="6" data-beat="grow">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">6</span>
+          <button class="step-toggle" aria-expanded="false" aria-controls="body-6">
+            <h2><span class="step-title">Grow it</span><span class="step-tag">Optional</span></h2>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+          <button class="btn mark" aria-pressed="false">Mark done</button>
+        </div>
+        <div class="step-body" id="body-6" hidden>
+          <ul>
+            <li><strong>Make it installable.</strong> Use the installable block from the last chapter, make an icon, and put it on your home screen. A weather app is exactly the kind of app people keep there.</li>
+            <li><strong>Air quality.</strong> Open-Meteo has an air quality API too. Ask for <em>"today's air quality from the Open-Meteo air quality API, in plain words"</em> - and remember to add it to your exception.</li>
+            <li><strong>A chart.</strong> Ask for <em>"an hourly temperature chart for today using Chart.js"</em> - the libraries chapter, meeting live data.</li>
+            <li><strong>Sunrise and sunset.</strong> The forecast API can send them too. Ask for them, then check them against reality tomorrow morning.</li>
+          </ul>
+        </div>
+      </section>
+      <!-- ============ 7 - KEEP IT (OPTIONAL) ============ -->
+      <section class="step optional" data-step="7" data-beat="keep">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">7</span>
+          <button class="step-toggle" aria-expanded="false" aria-controls="body-7">
+            <h2><span class="step-title">Keep it</span><span class="step-tag">Optional</span></h2>
+            <span class="chev" aria-hidden="true"></span>
+          </button>
+          <button class="btn mark" aria-pressed="false">Mark done</button>
+        </div>
+        <div class="step-body" id="body-7" hidden>
+          <ul>
+            <li>Your weather app is in its own folder in <code>vibe-coding</code>, online, and on your hub page.</li>
+            <li><strong>Write down</strong> one thing you saw in the Network tab that surprised you.</li>
+          </ul>
+        </div>
+      </section>
+      </div>
+    </main>
+
+    <section class="panel" aria-labelledby="dod-title">
+      <h2 id="dod-title">Definition of Done</h2>
+      <p>Your weather app is online, finds a place by name, shows the weather now and for the next five days from Open-Meteo, remembers your favorite places after a refresh, credits Open-Meteo, and shows a friendly message when it cannot reach the service.</p>
+    </section>
+
+
+
+    <!-- SUBMIT CARD - hidden until it has a link. The Brightspace embed snippet (README)
+         posts the assignment URL into the page; or put a URL on the submit: line and rebuild. -->
+    <a class="submit-card" id="submit-card" href="#" target="_blank" rel="noopener" hidden>
+      <span class="submit-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+          <polyline points="15 3 21 3 21 9"/>
+          <line x1="10" y1="14" x2="21" y2="3"/>
+        </svg>
+      </span>
+      <span class="submit-text">Click here to submit your work.</span>
+    </a>
+
+    <footer>
+      <span>Your progress on this page is saved on this device only.</span>
+      <button class="btn danger" id="reset">Start over</button>
+    </footer>
+
+  </div>
+
+  <div id="report-print" aria-hidden="true"></div>
+  <div class="sr-only" aria-live="polite" id="announce"></div>
+
+  <!-- The vocabulary pop-up. Empty until a term is clicked; filled by shared/vocab.js. -->
+  <dialog class="vocab" id="vocab-dialog" aria-labelledby="vocab-title">
+    <div class="vocab-inner">
+      <h3 id="vocab-title"></h3>
+      <div id="vocab-body"></div>
+      <p class="vocab-foot">
+        <a id="vocab-more" href="https://corydave.github.io/websitetest/mc/csc-145/vocabulary.html">All vocabulary →</a>
+        <button type="button" class="btn quiet" id="vocab-close">Close</button>
+      </p>
+    </div>
+  </dialog>
+
+  <script>
+    // Vibe Coding - lab handout behavior (SOURCE)
+    //
+    // This file is inlined into every published handout by build/build.py.
+    // Edit it here, run the build, and every lab picks up the change.
+    // Never edit the <script> block inside a file in publish/ - it is overwritten.
+    //
+    // Behavior only. The words on a handout are in its source in chapters/.
+    // Jobs, in order:
+    //   1. Light / dark mode, remembered
+    //   2. Open and close the step cards
+    //   3. Mark done buttons, remembered (optional steps never open by themselves)
+    //   4. The progress bar (counts required steps only)
+    //   5. Copy buttons
+    //   6. Show / hide answers in Read it
+    //   7. The lab report (only on handouts that have one): autosave, print to PDF
+    //   8. Start over
+    //
+    // The page's <head> defines a LAB object (title, chapter, time, id) - the
+    // generator writes it from the lab's source. Everything named below comes
+    // from there.
+    //
+    // Privacy: everything saved lives in this browser's local storage on this
+    // device. Nothing is sent anywhere.
+
+    (function () {
+      'use strict';
+
+      // Names for what we save. Each lab has its own id so progress and report
+      // drafts never bleed between labs. The theme is shared across handouts.
+      const KEY_DONE   = LAB.id + '-done';
+      const KEY_REPORT = LAB.id + '-report';
+      const KEY_THEME  = 'vibe-theme';
+
+      // Small helpers for saving and loading, wrapped so a browser with storage
+      // turned off still gets a working page - it just won't remember.
+      function load(key, fallback) {
+        try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); }
+        catch (e) { return fallback; }
+      }
+      function save(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* no storage; carry on */ }
+      }
+
+      const $ = (id) => document.getElementById(id);
+
+      // Announce something to screen-reader users without showing it.
+      const announcer = $('announce');
+      function announce(message) {
+        if (!announcer) return;
+        announcer.textContent = '';
+        setTimeout(function () { announcer.textContent = message; }, 50);
+      }
+
+      // Write the lab's name, chapter and time into the page.
+      document.title = LAB.title + ' | Vibe Coding';
+      if ($('lab-title'))  { $('lab-title').textContent = LAB.title; }
+      if ($('lab-ribbon')) { $('lab-ribbon').textContent = LAB.chapter + '  ·  ' + LAB.time; }
+      if ($('topbar-title')) { $('topbar-title').textContent = LAB.title; }
+
+
+      // ---------------------------------------------------------------
+      // 1. LIGHT / DARK MODE
+      // The <head> already applied the saved choice before paint. This wires
+      // up the button and keeps its label honest.
+      // ---------------------------------------------------------------
+      const themeButton = $('theme-toggle');
+      if (themeButton) {
+        const themeLabel = $('theme-label');
+        const themeGlyph = $('theme-glyph');
+        function renderTheme() {
+          const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+          themeButton.setAttribute('aria-pressed', String(dark));
+          themeLabel.textContent = dark ? 'Light mode' : 'Dark mode';   // names what it will switch TO
+          themeGlyph.textContent = dark ? '☀' : '☾';
+        }
+        themeButton.addEventListener('click', function () {
+          const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+          if (dark) { document.documentElement.removeAttribute('data-theme'); }
+          else      { document.documentElement.setAttribute('data-theme', 'dark'); }
+          try { localStorage.setItem(KEY_THEME, dark ? 'light' : 'dark'); } catch (e) {}
+          renderTheme();
+        });
+        renderTheme();
+      }
+
+
+      // ---------------------------------------------------------------
+      // 2. OPENING AND CLOSING CARDS
+      // ---------------------------------------------------------------
+      const steps = Array.from(document.querySelectorAll('.step'));
+
+      // Some steps are OPTIONAL (the build marks them with class="optional").
+      // Only the required ones count toward "done" - so a student who finishes
+      // Picture it, Ask for it and Run it has finished the lab.
+      const requiredSteps = steps.filter(function (s) { return !s.classList.contains('optional'); });
+      const requiredNums  = requiredSteps.map(function (s) { return Number(s.dataset.step); });
+      const hasOptional   = requiredSteps.length < steps.length;
+      const TOTAL = requiredSteps.length;   // read from the page rather than assumed
+
+      // Is this step one of the optional ones?
+      function isOptional(step) { return step.classList.contains('optional'); }
+
+      function openStep(step) {
+        step.querySelector('.step-toggle').setAttribute('aria-expanded', 'true');
+        step.querySelector('.step-body').hidden = false;
+      }
+      function closeStep(step) {
+        step.querySelector('.step-toggle').setAttribute('aria-expanded', 'false');
+        step.querySelector('.step-body').hidden = true;
+      }
+
+      steps.forEach(function (step) {
+        step.querySelector('.step-toggle').addEventListener('click', function () {
+          const isOpen = this.getAttribute('aria-expanded') === 'true';
+          if (isOpen) { closeStep(step); } else { openStep(step); }
+        });
+      });
+
+
+      // ---------------------------------------------------------------
+      // 3. MARK DONE, REMEMBERED
+      // ---------------------------------------------------------------
+      let done = load(KEY_DONE, []);      // e.g. [1, 2, 3]
+
+      function renderStep(step) {
+        const num = Number(step.dataset.step);
+        const isDone = done.includes(num);
+        const button = step.querySelector('.mark');
+        step.classList.toggle('done', isDone);
+        button.setAttribute('aria-pressed', String(isDone));
+        button.textContent = isDone ? 'Done ✓' : 'Mark done';
+      }
+
+      // Marking a step done closes it and opens the next unfinished one, and
+      // moves keyboard focus there, so the page carries the student forward.
+      steps.forEach(function (step) {
+        step.querySelector('.mark').addEventListener('click', function () {
+          const num = Number(step.dataset.step);
+          if (done.includes(num)) {
+            done = done.filter(function (n) { return n !== num; });
+            renderStep(step);
+          } else {
+            done.push(num);
+            renderStep(step);
+            closeStep(step);
+
+            // Which step comes next? Stay in the same kind of step:
+            //  - after a required step, the next unfinished REQUIRED step. The
+            //    optional ones never open by themselves - that is the point.
+            //  - after an optional step, the next unfinished optional step below it.
+            let next;
+            if (isOptional(step)) {
+              next = steps.find(function (s) {
+                return isOptional(s) && Number(s.dataset.step) > num && !done.includes(Number(s.dataset.step));
+              });
+            } else {
+              next = requiredSteps.find(function (s) { return !done.includes(Number(s.dataset.step)); });
+            }
+
+            // Move keyboard focus to the next step WITHOUT scrolling. A plain
+            // focus() inside an LMS iframe makes iOS scroll the outer page to
+            // the frame's top; the next step's header is already where the
+            // collapsed one was, so no scrolling is wanted anyway.
+            if (next) {
+              openStep(next);
+              next.querySelector('.step-toggle').focus({ preventScroll: true });
+            } else if (!isOptional(step) && hasOptional) {
+              // That was the last required step. Say so, and put focus on the
+              // "Optional: go further" heading, which sits right below.
+              announce('All required steps done. The rest are optional.');
+              const optionalTitle = $('optional-title');
+              if (optionalTitle) { optionalTitle.focus({ preventScroll: true }); }
+            }
+          }
+          save(KEY_DONE, done);
+          renderProgress();
+        });
+      });
+
+
+      // ---------------------------------------------------------------
+      // 4. THE PROGRESS BAR
+      // ---------------------------------------------------------------
+      const progressEl    = $('progress');
+      const progressLabel = $('progress-label');
+      const segments      = Array.from(document.querySelectorAll('.progress-bar span'));
+
+      function renderProgress() {
+        if (!progressEl) return;
+        // Count required steps only. Optional ones are counted separately, as a bonus.
+        const count = done.filter(function (n) { return requiredNums.includes(n); }).length;
+        const extras = steps.filter(function (s) {
+          return isOptional(s) && done.includes(Number(s.dataset.step));
+        }).length;
+        // On a lab with optional steps the label says "required", so nobody
+        // wonders why the bar is full when there are still steps below it.
+        const word = hasOptional ? 'required steps' : 'steps';
+        segments.forEach(function (seg, i) { seg.classList.toggle('filled', i < count); });
+        progressEl.setAttribute('aria-valuenow', String(count));
+        if (count === TOTAL) {
+          progressLabel.textContent = 'All ' + TOTAL + ' ' + word + ' done - nice work'
+            + (extras > 0 ? ' (plus ' + extras + ' optional)' : '');
+        } else {
+          progressLabel.textContent = count + ' of ' + TOTAL + ' ' + word + ' done';
+        }
+      }
+
+
+      // ---------------------------------------------------------------
+      // 5. COPY BUTTONS
+      // Each button names the <pre> it copies in data-copy.
+  // ---------------------------------------------------------------
+  document.querySelectorAll('.copy').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const pre = $(button.dataset.copy);
+      if (!pre) return;
+      const text = pre.textContent;
+      const originalLabel = button.textContent;
+
+      function copied() {
+        button.textContent = 'Copied ✓';
+        announce('Copied to clipboard');
+        setTimeout(function () { button.textContent = originalLabel; }, 1800);
+      }
+      // If the clipboard isn't available, select the text so Ctrl+C works.
+      function fallback() {
+        const range = document.createRange();
+        range.selectNodeContents(pre);
+        const sel = window.getSelection();
+        sel.removeAllRanges(); sel.addRange(range);
+        button.textContent = 'Press Ctrl+C';
+        announce('Text selected. Press Control C to copy.');
+        setTimeout(function () { button.textContent = originalLabel; }, 3000);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(copied, fallback);
+      } else { fallback(); }
+    });
+  });
+
+
+  // ---------------------------------------------------------------
+  // 6. SHOW / HIDE ANSWERS
+  // ---------------------------------------------------------------
+  document.querySelectorAll('.reveal').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const answer = $(button.getAttribute('aria-controls'));
+      const isOpen = button.getAttribute('aria-expanded') === 'true';
+      answer.hidden = isOpen;
+      button.setAttribute('aria-expanded', String(!isOpen));
+      button.textContent = isOpen ? 'Show answer' : 'Hide answer';
+    });
+  });
+
+
+  // ---------------------------------------------------------------
+  // 7. THE LAB REPORT (only on handouts that have one - the chapter anchor)
+  // ---------------------------------------------------------------
+  const reportPanel = $('report');
+  if (reportPanel) {
+    // The questions are read from the page, so the source decides them.
+    const questionFields = Array.from(reportPanel.querySelectorAll('textarea'));
+    const REPORT_FIELDS = questionFields.map(function (ta) {
+      const label = reportPanel.querySelector('label[for="' + ta.id + '"]');
+      return { id: ta.id, label: label ? label.textContent.replace(/\s+/g, ' ').trim() : ta.id };
+    });
+    const nameInput = $('r-name');
+    const urlInput  = $('r-url');           // may not exist before the publishing chapter
+    const savedNote = $('report-saved');
+    const allInputs = [nameInput, urlInput].filter(Boolean).concat(questionFields);
+
+    // Put a saved draft back into the form on load.
+    const draft = load(KEY_REPORT, {});
+    allInputs.forEach(function (el) { if (draft[el.id]) { el.value = draft[el.id]; } });
+
+    // Save the whole form whenever anything changes, once per pause in typing.
+    let saveTimer = null;
+    allInputs.forEach(function (el) {
+      el.addEventListener('input', function () {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+          const data = {};
+          allInputs.forEach(function (i) { data[i.id] = i.value; });
+          save(KEY_REPORT, data);
+          if (savedNote) { savedNote.textContent = 'Saved on this device'; setTimeout(function () { savedNote.textContent = ''; }, 2000); }
+        }, 400);
+      });
+    });
+
+    // Make text safe to drop into HTML. The student's answers are their own
+    // words; this makes sure a stray < or & can't change the page.
+    function escapeHtml(text) {
+      return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Build the printable report from the form, then open the print dialog.
+    // "Save as PDF" in that dialog is the PDF generator - no library, and
+    // links stay clickable in the PDF.
+    $('report-print-btn').addEventListener('click', function () {
+      const name = nameInput.value.trim() || '(name not entered)';
+      const url  = urlInput ? urlInput.value.trim() : '';
+      const when = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+
+      // Only real web links become links in the PDF; anything else prints as text.
+      const urlIsLink = /^https?:\/\/[^\s]+$/i.test(url);
+      const urlLine = !urlInput ? ''
+        : 'Link to the lab: ' + (!url ? '<em>not on the web yet</em>' : urlIsLink ? '<a href="' + escapeHtml(url) + '">' + escapeHtml(url) + '</a>' : escapeHtml(url)) + '<br>';
+
+      let html = '';
+      html += '<h1>Lab report - ' + escapeHtml(LAB.title) + '</h1>';
+      html += '<p class="meta">Chapter: ' + escapeHtml(LAB.chapter) + '<br>';
+      html += 'Student: <strong>' + escapeHtml(name) + '</strong><br>';
+      html += urlLine;
+      html += 'Report generated: ' + escapeHtml(when) + '</p>';
+
+      REPORT_FIELDS.forEach(function (f, i) {
+        const answer = $(f.id).value.trim();
+        html += '<div class="qa">';
+        html += '<p class="question">' + (i + 1) + '. ' + escapeHtml(f.label) + '</p>';
+        html += '<p class="response">' + (answer ? escapeHtml(answer) : '<em>(no answer)</em>') + '</p>';
+        html += '</div>';
+      });
+
+      html += '<h2>Steps marked done</h2><ul class="steps">';
+      steps.forEach(function (s) {
+        const n = Number(s.dataset.step);
+        // The title without its "Optional" tag; the tag is added back in words.
+        const titleEl = s.querySelector('.step-title') || s.querySelector('h2');
+        const title = titleEl.textContent.trim() + (isOptional(s) ? ' (optional)' : '');
+        html += '<li>' + (done.includes(n) ? '✓ ' : '☐ ') + escapeHtml(title) + '</li>';
+      });
+      html += '</ul>';
+      html += '<p class="footer">Vibe Coding - CSC 145 - Finger Lakes Community College. Generated from the lab handout; the handout itself is one HTML file.</p>';
+
+      $('report-print').innerHTML = html;
+      document.body.classList.add('print-report');
+      window.addEventListener('afterprint', function restore() {
+        document.body.classList.remove('print-report');
+        window.removeEventListener('afterprint', restore);
+      });
+      window.print();
+    });
+
+    // Clear the report draft: two clicks, no blocking dialog.
+    const clearButton = $('report-clear');
+    let clearArmed = false;
+    clearButton.addEventListener('click', function () {
+      if (!clearArmed) {
+        clearArmed = true;
+        clearButton.textContent = 'Really clear? Click again';
+        setTimeout(function () { clearArmed = false; clearButton.textContent = 'Clear answers'; }, 4000);
+        return;
+      }
+      allInputs.forEach(function (el) { el.value = ''; });
+      save(KEY_REPORT, {});
+      clearArmed = false;
+      clearButton.textContent = 'Clear answers';
+      announce('Report answers cleared');
+    });
+  }
+
+
+  // ---------------------------------------------------------------
+  // 8. START OVER (steps only - the report has its own clear button)
+  // ---------------------------------------------------------------
+  const resetButton = $('reset');
+  if (resetButton) {
+    resetButton.addEventListener('click', function () {
+      done = [];
+      save(KEY_DONE, done);
+      steps.forEach(function (step, i) { renderStep(step); if (i === 0) { openStep(step); } else { closeStep(step); } });
+      renderProgress();
+      announce('Progress cleared. Starting from step one.');
+      steps[0].querySelector('.step-toggle').focus({ preventScroll: true });
+    });
+  }
+
+
+  // ---------------------------------------------------------------
+  // 9. INSIDE AN LMS FRAME? REPORT OUR HEIGHT
+  // When this page is embedded in an iframe (Brightspace, usually), the
+  // parent page cannot see how tall we are. We tell it, so it can size the
+  // frame to fit and avoid a second scrollbar. Only a number is sent - never
+  // anything about the student - and only when the height actually changes,
+  // so scrolling on a phone (where the address bar comes and goes) does not
+  // cause a storm of messages. The parent decides whether to act on it.
+  // ---------------------------------------------------------------
+  if (window.parent !== window && 'ResizeObserver' in window) {
+    let lastHeight = 0;
+    const reportHeight = function () {
+      const height = document.documentElement.scrollHeight;
+      if (Math.abs(height - lastHeight) < 4) return;    // ignore sub-pixel wobble
+      lastHeight = height;
+      window.parent.postMessage({ vibeHeight: height }, '*');
+    };
+    new ResizeObserver(reportHeight).observe(document.body);
+    window.addEventListener('load', reportHeight);
+  }
+
+
+  // ---------------------------------------------------------------
+  // 10. THE HAND-IN LINK COMES FROM THE LMS
+  // The "Click here to submit your work" card is hidden until it has a link.
+  // The assignment URL belongs to the course running this page, not to the
+  // page itself, so the Brightspace embed posts it in:
+  //     frame.contentWindow.postMessage({ vibeSubmit: url }, 'https://our-site');
+  // We accept it only from our own parent window, and only if it is an
+  // https address. Anything else is ignored and the card stays hidden.
+  // ---------------------------------------------------------------
+  const submitCard = $('submit-card');
+  function showSubmit(url) {
+    if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return;   // https only
+    submitCard.href = url;
+    submitCard.hidden = false;
+  }
+  if (submitCard) {
+    // Route 1: the parent page posts the link in (the normal, LMS-embed route).
+    if (window.parent !== window) {
+      window.addEventListener('message', function (e) {
+        if (e.source !== window.parent) return;
+        showSubmit(e.data && e.data.vibeSubmit);
+      });
+    }
+    // Route 2: the link is in the page's own address, ?submit=ENCODED-URL.
+    // For a topic that cannot run script. The value must be URL-encoded
+    // (encodeURIComponent), since LMS links are full of ? and & themselves.
+    try {
+      showSubmit(new URL(window.location.href).searchParams.get('submit'));
+    } catch (e) { /* no usable address - card stays hidden */ }
+  }
+
+
+  // ---------------------------------------------------------------
+  // FIRST DRAW
+  // Draw every step from saved state, then open the first unfinished
+  // REQUIRED one so a returning student lands where they left off. If every
+  // required step is done, nothing opens: the lab is finished, and the
+  // optional steps wait, closed, until the student chooses one.
+  // ---------------------------------------------------------------
+  steps.forEach(renderStep);
+  renderProgress();
+  const firstOpen = requiredSteps.find(function (s) { return !done.includes(Number(s.dataset.step)); });
+  steps.forEach(function (s) { if (s === firstOpen) { openStep(s); } else { closeStep(s); } });
+})();
+  </script>
+  <!-- The vocabulary: definitions inlined by the build from shared/vocabulary.html. -->
+  <script>
+    const VOCAB = {"web-page":{"title":"Web page","match":["web page","web pages","webpage"],"html":"  <p>A text file that a browser knows how to read and draw. The file describes what is on the page (words, headings, buttons) and how it should look and behave. Every page you have ever visited is one of these, no matter how fancy.<\/p>"},"browser":{"title":"Browser","match":["browser","browsers"],"html":"  <p>The program that reads web page files and draws them on your screen: Chrome, Safari, Edge, Firefox. It reads the file top to bottom and follows the instructions in it. When you double-click an <code>.html<\/code> file, this is what opens.<\/p>"},"html":{"title":"HTML","match":["HTML"],"html":"  <p>The language that says what is <em>on<\/em> a page. It is mostly your own words, wrapped in tags that say what each thing is: a heading, a paragraph, a button. Stands for HyperText Markup Language, which you will never need to say out loud.<\/p>"},"css":{"title":"CSS","match":["CSS"],"html":"  <p>The language that says what a page <em>looks like<\/em>: colors, sizes, fonts, spacing. It lives inside the <code>&lt;style&gt;<\/code> tag. In this course the AI writes almost all of it; you will learn to find the one line you want to change.<\/p>"},"javascript":{"title":"JavaScript","match":["JavaScript"],"html":"  <p>The language that makes a page <em>do<\/em> things: count down, flip a card, respond to a click. It lives inside the <code>&lt;script&gt;<\/code> tag. Not related to Java, despite the name.<\/p>"},"vibe-coding":{"title":"Vibe coding","match":["vibe coding","vibe code"],"html":"  <p>Building software by describing what you want to an AI in plain language, running what it gives you, and asking for changes until it is right. You steer; the AI types. The loop is: ask, copy, paste over, save, refresh.<\/p>"},"tag":{"title":"Tag","match":["tag","tags"],"html":"  <p>A word in angle brackets that tells the browser what something is: <code>&lt;h1&gt;<\/code> means <em>a big heading<\/em>, <code>&lt;p&gt;<\/code> means <em>a paragraph<\/em>. Most tags come in pairs, like bookends, with your content between them:<\/p>\n  <pre class=\"sample\">&lt;h1&gt;Hello, world&lt;/h1&gt;<\/pre>\n  <p>The tags never show on the page. Only the words between them do.<\/p>"},"bookends":{"title":"Opening and closing tags (bookends)","match":["bookends","bookend","opening tag","closing tag","opening and closing tags"],"html":"  <p>The two halves of a tag pair. The <strong>opening tag<\/strong> says <em>start<\/em>: <code>&lt;p&gt;<\/code>. The <strong>closing tag<\/strong> is the same word with a slash in front and says <em>stop<\/em>: <code>&lt;/p&gt;<\/code>. Whatever sits between the bookends is the content. Forget the closing tag and everything after it gets swept in - a whole page turns into one giant heading.<\/p>"},"content":{"title":"Content","match":["the content"],"html":"  <p>The words between a pair of tags - the part that actually shows on the page. In <code>&lt;h1&gt;Hello, world&lt;/h1&gt;<\/code>, the content is <em>Hello, world<\/em>. Changing content is always safe; you cannot break a page by changing the words between two tags.<\/p>"},"nesting":{"title":"Nesting","match":["nest inside","nested","nesting"],"html":"  <p>Tags inside tags, like boxes inside boxes. A paragraph sits inside the body; a bit of bold sits inside the paragraph. The rule: whatever you open last, you close first.<\/p>\n  <pre class=\"sample\">&lt;p&gt;Some &lt;strong&gt;bold&lt;/strong&gt; words&lt;/p&gt;<\/pre>"},"six-landmarks":{"title":"The six landmarks","match":["six landmarks","the orientation six","landmarks"],"html":"  <p>The six tags every page in this course has, in the same arrangement: <code>&lt;html&gt;<\/code> around everything; <code>&lt;head&gt;<\/code> for settings, holding <code>&lt;title&gt;<\/code> and <code>&lt;style&gt;<\/code>; and <code>&lt;body&gt;<\/code> for everything you see, with <code>&lt;script&gt;<\/code> usually at its end. Learn them as a map. A 300-line file becomes three rooms to look in.<\/p>"},"doctype":{"title":"&lt;!DOCTYPE html&gt;","match":[],"html":"  <p>The very first line of every page. It tells the browser <em>this is a modern web page<\/em>. It is not really a tag and it never closes. It is always there and you never think about it.<\/p>"},"html-tag":{"title":"&lt;html&gt; … &lt;/html&gt;","match":[],"html":"  <p>The outermost pair of bookends. Everything on the page sits between <code>&lt;html&gt;<\/code> near the top and <code>&lt;/html&gt;<\/code> on the last line.<\/p>"},"head":{"title":"&lt;head&gt; … &lt;/head&gt;","match":[],"html":"  <p>The settings section of a page. Nothing inside the head shows on the page itself. It holds the <code>&lt;title&gt;<\/code> (the browser tab's text) and the <code>&lt;style&gt;<\/code> (how things look). <strong>Head or body?<\/strong> If a visitor can see it, it is in the body; if it is a setting, it is in the head.<\/p>"},"body":{"title":"&lt;body&gt; … &lt;/body&gt;","match":[],"html":"  <p>Everything a visitor can see: headings, paragraphs, buttons, images, links. The <code>&lt;script&gt;<\/code> usually sits at the very end of the body.<\/p>"},"title":{"title":"&lt;title&gt; … &lt;/title&gt;","match":[],"html":"  <p>The page's name. It lives in the head and shows on the <strong>browser tab<\/strong>, not on the page. It is the easiest hand edit there is: change the words between the tags, save, refresh, look at the tab.<\/p>\n  <pre class=\"sample\">&lt;title&gt;Dave's Focus Timer&lt;/title&gt;<\/pre>"},"style":{"title":"&lt;style&gt; … &lt;/style&gt;","match":[],"html":"  <p>Where the looks live: colors, fonts, sizes, spacing. It sits in the head and is written in CSS. Usually the longest part of a file, and the part you will change least by hand.<\/p>"},"script":{"title":"&lt;script&gt; … &lt;/script&gt;","match":[],"html":"  <p>Where the behavior lives: the JavaScript that makes a page count down, flip a card, or make a QR code. Usually at the end of the body. When something <em>moves<\/em> or <em>responds<\/em>, this is where it happens.<\/p>"},"h1":{"title":"&lt;h1&gt; … &lt;/h1&gt;","match":[],"html":"  <p>The biggest heading on a page. <code>&lt;h2&gt;<\/code> through <code>&lt;h6&gt;<\/code> are smaller headings, in order. Changing the words between the tags is the safest edit you can make.<\/p>"},"p":{"title":"&lt;p&gt; … &lt;/p&gt;","match":[],"html":"  <p>A paragraph. Every paragraph gets its own pair. The browser adds a little space above and below each one, so two paragraphs look like two paragraphs. Without the tags, the words run together into one lump.<\/p>"},"br":{"title":"&lt;br /&gt;","match":[],"html":"  <p>A line break: <em>end the line here<\/em>, inside a paragraph. For the lines of an address, a poem, an ingredient list. It has no closing tag, because nothing goes inside a line break; instead the slash goes at the end. Two in a row make a blank line. But for a new <em>thought<\/em>, use <code>&lt;p&gt;<\/code>, not a pile of <code>&lt;br /&gt;<\/code>s.<\/p>\n  <pre class=\"sample\">3325 Marvin Sands Drive&lt;br /&gt;\nCanandaigua, NY 14424<\/pre>"},"self-closing":{"title":"Self-closing tag","match":["self-closing","self-closing tag"],"html":"  <p>A tag that is complete on its own, with no closing partner, because nothing goes inside it. The slash goes at the end: <code>&lt;br /&gt;<\/code>. You will meet <code>&lt;img … /&gt;<\/code> next chapter - an image has nothing inside it either.<\/p>"},"strong-em":{"title":"&lt;strong&gt; and &lt;em&gt;","match":[],"html":"  <p>Bold and emphasis (usually italic), wrapped around a few words inside a paragraph: <code>&lt;p&gt;This is &lt;strong&gt;important&lt;/strong&gt;.&lt;/p&gt;<\/code><\/p>"},"button":{"title":"&lt;button&gt; … &lt;/button&gt;","match":[],"html":"  <p>A thing to press. The words between the tags are its label. What the button <em>says<\/em> is HTML; what it <em>does<\/em> is JavaScript, somewhere in the script.<\/p>"},"whitespace":{"title":"Whitespace","match":["whitespace","white space","indentation","indented"],"html":"  <p>Spaces, tabs, and new lines. The browser squashes any amount of it down to one space, so pressing Enter in the code does nothing and ten spaces look like one. All that neat indentation in the AI's code is for <em>you<\/em>, so you can see what is inside what. The browser ignores it.<\/p>"},"comment":{"title":"Comment","match":["comment","comments","commented out"],"html":"  <p>A note in the code that the browser skips completely. For people, not machines. In HTML: <code>&lt;!-- like this --&gt;<\/code>. In JavaScript: a line starting with <code>//<\/code>. The AI writes lots of them, one above nearly every block, saying what the block does in plain language. They are the first place to look when you want to change something.<\/p>"},"plain-text":{"title":"Plain text","match":["plain text","plain-text"],"html":"  <p>Text with nothing hidden in it: no fonts, no bold, no invisible formatting. Code has to be plain text. Word, Google Docs, TextEdit, and Notepad all add or mangle things, which is why you need a plain-text editor like TXTEDTR.<\/p>"},"txtedtr":{"title":"TXTEDTR","match":["TXTEDTR","text editor","plain-text editor"],"html":"  <p>The plain-text editor we use in this course, at <a href=\"https://txtedtr.app\" target=\"_blank\" rel=\"noopener\">txtedtr.app<\/a>. It is one HTML file, built with AI, by your instructor - the same kind of thing you are making. Notepad++, VS Code, or Sublime Text work too. What does not work: Word, Google Docs, TextEdit, Notepad.<\/p>"},"save-as":{"title":"Save As","match":["Save As"],"html":"  <p>Saving a file under a name and location you choose. In this course you type the whole name yourself, including the <code>.html<\/code>, and pick the <code>vibe-coding<\/code> folder on purpose. Plain <em>Save<\/em> writes over the file you already have; <em>Save As<\/em> makes a new one.<\/p>"},"save-refresh":{"title":"Save, then refresh","match":["save and refresh","save then refresh","refresh the browser"],"html":"  <p>The two-step loop for seeing a change. <strong>Save<\/strong> the file in your editor, then <strong>refresh<\/strong> the browser tab (the circular arrow, or <kbd>F5<\/kbd>, or <kbd>⌘<\/kbd>+<kbd>R<\/kbd>) so it reads the file again. If nothing changed, you skipped one of the two. This is the first thing to check, every time.<\/p>"},"copy-button":{"title":"The Copy button","match":["Copy button"],"html":"  <p>The small button in the corner of a code block in the AI's reply. It copies the whole block, exactly. Always use it instead of selecting the code by hand, which misses the top or bottom line more often than you would think.<\/p>"},"paste-over":{"title":"Paste over everything","match":["paste over everything","paste it over everything","paste over"],"html":"  <p>Replacing the whole file with the AI's new version: in your editor, select all (<kbd>Ctrl<\/kbd>+<kbd>A<\/kbd>, Mac <kbd>⌘<\/kbd>+<kbd>A<\/kbd>), then paste. Not <em>adding<\/em> the new code below the old - replacing it. Half-pasted files are a common cause of a blank page.<\/p>"},"version-copy":{"title":"Version copy","match":["version copy","versions","the version"],"html":"  <p>A duplicate of a working file, made <em>before<\/em> you let the AI change it: <code>pomodoro.html<\/code> becomes <code>pomodoro-v1.html<\/code>. The plain name is always the current version; the numbered copies are the history. If an iteration breaks things, the copy is your way back.<\/p>"},"developer-console":{"title":"Developer Console","match":["Developer Console","the console","DevTools"],"html":"  <p>A panel built into every browser that shows what went wrong and where. Open it with <kbd>F12<\/kbd>, or right-click the page and choose <em>Inspect<\/em>, then the <em>Console<\/em> tab. A <strong>red line<\/strong> is an error: it has a message and a line number. Copy the red line exactly and paste it to the AI. Most students do not know this panel exists; now you do.<\/p>"},"library":{"title":"Library","match":["library","libraries"],"html":"  <p>Someone else's code that your page borrows, usually with one line like <code>&lt;script src=\"https://…\"&gt;<\/code>. The QR code generator borrows a library that knows how to draw QR codes; nobody writes that part themselves. It is also why some pages need the internet even though they are files on your computer.<\/p>"},"screenshot":{"title":"Screenshot","match":["screenshot","screenshots"],"html":"  <p>A picture of your screen. Mac: <kbd>Shift<\/kbd>+<kbd>⌘<\/kbd>+<kbd>4<\/kbd>, then drag a box. Windows: <kbd>Win<\/kbd>+<kbd>Shift<\/kbd>+<kbd>S<\/kbd>. Chromebook: <kbd>Shift<\/kbd>+<kbd>Ctrl<\/kbd>+<kbd>Show windows<\/kbd>. You will use it for hand-ins and for showing someone exactly what went wrong.<\/p>"},"prompt":{"title":"Prompt","match":["prompt","prompts"],"html":"  <p>What you type to the AI: a description of what you want, in your own words, like you are explaining it to a friend. Say what goes in, what comes out, and what it should look like. Then paste the specification after it.<\/p>"},"specification":{"title":"Specification (the spec)","match":["specification","the spec","spec block"],"html":"  <p>The block of rules you paste at the end of every prompt. It tells the AI how to build things for this course: one file, plain comments, works on a phone, and so on. You are not expected to understand every line yet; one line gets explained per chapter.<\/p>"},"iteration":{"title":"Iteration","match":["iteration","iterations","iterate"],"html":"  <p>Asking for a change to something that already works, then another, then another. <em>Add a color picker. Now put my initials in the middle.<\/em> Small asks, one at a time, is the normal way to build; nobody gets the whole thing in one prompt.<\/p>"},"keep-everything":{"title":"“Keep everything else the same”","match":["keep everything else the same","keep everything else exactly the same"],"html":"  <p>The sentence to put at the end of an ask for one change. Left alone, an AI asked to change one thing will sometimes redesign three, or quietly drop a feature you added earlier. Saying what <em>not<\/em> to touch is part of asking well.<\/p>"},"hand-edit":{"title":"Hand edit","match":["hand edit","hand edits"],"html":"  <p>A change you make to the code yourself, in the editor, without asking the AI. This course builds up to them slowly: first the words between two tags (safe; you cannot break anything), then a number the code uses, then a date with a strict format.<\/p>"},"definition-of-done":{"title":"Definition of Done","match":["Definition of Done"],"html":"  <p>The one sentence on every lab that says what finished looks like. If your app does that, the lab is done. Everything else in the lab is a bonus.<\/p>"},"setinterval":{"title":"setInterval","match":["setInterval"],"html":"  <p>The line of JavaScript that makes a page tick: <em>run this again every so many milliseconds<\/em>. <code>setInterval(update, 1000)<\/code> means run <code>update<\/code> once a second. It is the reason a countdown counts and a timer times. You will recognize it in every app that moves.<\/p>"},"milliseconds":{"title":"Milliseconds","match":["milliseconds","millisecond"],"html":"  <p>Thousandths of a second. JavaScript measures time in them, so <code>1000<\/code> means one second and <code>60000<\/code> means one minute. When you see a suspiciously large number next to a timer, it is probably milliseconds.<\/p>"},"nan":{"title":"NaN","match":["NaN"],"html":"  <p>“Not a Number.” What the browser says when it was asked to do math on something that is not a number - most often a date typed in a form it did not understand. If you just edited a date and see this, look at what you changed: a month over 12, a missing dash, a lost quote. Fix that one thing.<\/p>"},"value":{"title":"Value","match":["a value"],"html":"  <p>A fact the code uses: the <code>25<\/code> in a Pomodoro timer, the date in a countdown. Values often sit near the top of the script so you can find them. Changing a value changes how the whole app behaves, which is why it is a step up from changing words.<\/p>"},"index-html":{"title":"<code>index.html<\/code>","match":["index.html"],"html":"  <p>The front door of a folder. Every app you build gets a folder, and the main page inside it is called <code>index.html<\/code>. The name is a convention everything agrees on: browsers and web servers open that file first, without being told to. Four folders can each hold a file with this name without any confusion, because the folder is what tells them apart.<\/p>"},"same-folder-rule":{"title":"The same-folder rule","match":["same-folder rule","same folder rule"],"html":"  <p>When a page asks for another file by name - a picture, a second page - the browser looks in the folder the page is in. Just there, nowhere else. So everything an app needs sits beside the app: one folder, one address, and a name is enough to find anything at it.<\/p>"},"attribute":{"title":"Attribute","match":["attribute","attributes"],"html":"  <p>Extra information carried inside an opening tag, always in the shape <code>name=\"value\"<\/code>. A picture tag needs to know which picture; a link tag needs to know where it goes. The quotes are part of it, not decoration.<\/p>\n  <pre class=\"sample\">&lt;img src=\"photo.jpg\" alt=\"A bowl of soup\" /&gt;<\/pre>"},"img":{"title":"<code>&lt;img /&gt;<\/code>","match":[],"html":"  <p>The tag that puts a picture on a page. It has nothing to wrap, so it closes itself instead of coming in a pair. It needs two attributes: <code>src<\/code> for which file, and <code>alt<\/code> for what the picture shows.<\/p>"},"src":{"title":"<code>src<\/code>","match":["src"],"html":"  <p>Short for <em>source<\/em>. The attribute that names the file to fetch. On a picture it is the file name of the picture, and the browser looks for it in the same folder as the page.<\/p>"},"alt-text":{"title":"<code>alt<\/code> text","match":["alt text","alt"],"html":"  <p>Short for <em>alternative<\/em>. Words that stand in for a picture. A screen reader says them out loud to someone who cannot see the image, they appear on the page if the file is missing, and search engines read them. Write them like you are describing the picture to someone over the phone - not <em>photo<\/em> or <em>image1<\/em>.<\/p>"},"anchor":{"title":"<code>&lt;a&gt;<\/code>","match":[],"html":"  <p>The link tag. It has two separate parts: <code>href<\/code>, which says where it goes and is for the browser, and the words between the tags, which are what a person sees and clicks. Change either without touching the other.<\/p>"},"href":{"title":"<code>href<\/code>","match":["href"],"html":"  <p>The attribute on a link that says where the link goes. When the destination is a file sitting beside this one, it is just the file name: <code>href=\"notes.html\"<\/code>.<\/p>"},"card":{"title":"Card","match":["cards"],"html":"  <p>A box holding one thing - a picture, a heading, a couple of lines. Usually with rounded corners, a soft shadow and space around the edge. It is one of the most useful words you can say to an AI, because it is the word the people who build these things use.<\/p>"},"slider":{"title":"Slider","match":["slider","sliders","carousel"],"html":"  <p>A row of cards shown one at a time, with a way to move between them. Also called a carousel. Asking for \"a slider of cards\" gets you what you pictured; asking for \"make the pictures go sideways\" gets you a guess.<\/p>"},"caption":{"title":"Caption","match":["caption","captions"],"html":"  <p>Words shown with a picture, saying what it is. Different from <code>alt<\/code> text: a caption is for everybody and appears on the page, while <code>alt<\/code> is for people who cannot see the picture and normally stays invisible. A picture often wants both.<\/p>"},"broken-image":{"title":"Broken picture icon","match":["broken picture icon","broken image icon","broken-image icon"],"html":"  <p>The little torn-page symbol, or an empty box with the <code>alt<\/code> words in it. It means one thing: the browser looked in this folder for that name and did not find it. Check the folder, then the spelling, then the format - almost never the code.<\/p>"},"heic":{"title":"HEIC","match":["HEIC",".HEIC"],"html":"  <p>The format iPhones save photos in. Browsers mostly cannot show it, and renaming the file to <code>.jpg<\/code> does not help - the inside of the file has to be converted, not just the name. Export it as a JPG first.<\/p>"},"jpg":{"title":"JPG and JPEG","match":["JPG",".jpg","JPEG",".jpeg"],"html":"  <p>The same kind of picture file under two spellings, for historical reasons nobody enjoys. It does not matter which one your file uses, but the code has to say the same one the file does.<\/p>"},"comma":{"title":"Comma","match":["comma","commas"],"html":"  <p>The separator between one item in a list and the next. Leave one out and the browser cannot make sense of the list, stops reading, and shows you a blank page - which feels wildly out of proportion to a missing comma, and is. Add new items in the middle of a list rather than at the end and the problem never comes up.<\/p>"},"syntax-error":{"title":"<code>SyntaxError<\/code>","match":["SyntaxError","Unexpected token"],"html":"  <p>The Developer Console saying: I cannot read this, so I stopped. Usually punctuation - a missing comma, an apostrophe inside single quotes, a stray bracket. The message comes with a line number, and the problem is on that line or just above it.<\/p>"},"inspect":{"title":"Inspect","match":["Inspect"],"html":"  <p>Right-click anything on a page and choose <strong>Inspect<\/strong> to see the exact line of code behind it, highlighted. The fastest way to find out what file name a broken picture is actually asking for.<\/p>"},"user-input":{"title":"User input","match":["user input"],"html":"  <p>Anything the person using your app types, taps or chooses while it is running. The Decision Maker's options are user input. The Magic 8-Ball's answers are not - you wrote those before anyone used it.<\/p>"},"empty-state":{"title":"Empty state","match":["empty state","empty states"],"html":"  <p>What an app shows when there is nothing to show yet - an empty list, a missing name. A friendly message like <em>Add at least two options first<\/em> makes an app feel finished; a blank screen makes it feel broken. The AI often forgets it unless you ask.<\/p>"},"edge-case":{"title":"Edge case","match":["edge case","edge cases"],"html":"  <p>An input nobody planned for until somebody typed it: a blank option, the same thing twice, a name with a comma in it. Trying them on purpose is half of testing anything.<\/p>"},"query-string":{"title":"Query string","match":["query string","query strings","url parameter","url parameters"],"html":"  <p>The part of a web address after the <code>?<\/code>. It carries information for the page to read, as names and values joined by <code>&amp;<\/code>:<\/p>\n  <pre class=\"sample\">invite/?to=Sam&amp;event=Game%20Night<\/pre>\n  <p>Each <code>name=value<\/code> piece is called a URL parameter. Anyone who has the link can read it, so never put anything private in one.<\/p>"},"url-encoding":{"title":"%20 (URL encoding)","match":["%20","url encoding"],"html":"  <p>Web addresses cannot contain spaces, so a space is written as <code>%20<\/code>. Other awkward characters get codes too. You can type a normal space in the address bar and the browser swaps it in for you; a well-made page turns it back into a space.<\/p>"},"browser-extension":{"title":"Browser extension","match":["browser extension","browser extensions","chrome extension","chrome extensions","extension","extensions"],"html":"  <p>A small program that adds something to your browser, or changes pages you visit. It is not a web page and it is not an app you install on your computer: it is a <em>folder<\/em> of ordinary HTML, CSS and JavaScript, with one extra file on the front telling Chrome what it is allowed to do.<\/p>\n  <p>The ad blockers, password managers and dark-mode buttons people install are all this shape.<\/p>"},"json":{"title":"JSON","match":["JSON"],"html":"  <p>A way of writing down information so a program can read it. It looks almost exactly like JavaScript and follows stricter rules: <strong>no comments<\/strong>, <strong>no comma after the last item<\/strong>, and <strong>double quotes only<\/strong>. Break one of those in a <code>manifest.json<\/code> and Chrome refuses the whole extension rather than loading a broken one.<\/p>\n  <p>If you are unsure, paste it into the AI and ask <em>\"is this valid JSON?\"<\/em><\/p>"},"developer-mode":{"title":"Developer mode","match":["developer mode"],"html":"  <p>A switch at the top right of <code>chrome://extensions<\/code>. With it on, you can load an extension from a folder on your own computer instead of installing one from the Chrome Web Store. Some school and work computers block it by policy, and when they do there is no way around it from inside the browser.<\/p>"},"load-unpacked":{"title":"Load unpacked","match":["load unpacked"],"html":"  <p>The button that turns a folder on your computer into a working extension. Pick <strong>the folder that contains<\/strong> <code>manifest.json<\/code> - not the manifest file itself, and not the folder above it.<\/p>\n  <p>Chrome remembers where that folder is, not what is in it. Move or rename it and the extension stops working.<\/p>"},"unpacked":{"title":"Unpacked","match":["unpacked","unpacked extension","unpacked extensions"],"html":"  <p>An extension running straight from a folder on your machine, rather than installed from the Chrome Web Store. Unpacked means: this computer only, no syncing to your other devices, and no automatic updates. For a tool you built for yourself, all three are fine.<\/p>"},"chrome-web-store":{"title":"Chrome Web Store","match":["Chrome Web Store","Web Store"],"html":"  <p>Where extensions normally come from. Putting one there costs a one-off developer fee and means waiting in a review queue, which is why most people's own tools never go in it. Extensions cannot run on the Web Store's own pages, so it is a bad place to test yours.<\/p>"},"content-script":{"title":"Content script","match":["content script","content scripts"],"html":"  <p>A JavaScript file that Chrome drops <em>into<\/em> a page somebody else wrote, where it can read and change anything on it. This is the part of an extension that does the surprising stuff: rewriting words, hiding adverts, rearranging a page you use every day.<\/p>\n  <p>Change one and you need <strong>two<\/strong> reloads: the extension first, then the page.<\/p>"},"match-pattern":{"title":"Match pattern","match":["match pattern","match patterns","matches line"],"html":"  <p>The line in a manifest that says which websites a content script runs on. A single site looks like <code>https://en.wikipedia.org/*<\/code>, where the <code>*<\/code> means \"any page on it\". The widest possible is <code>&lt;all_urls&gt;<\/code>, which means every page you ever open.<\/p>\n  <p>It is fussy about exact addresses: <code>en.wikipedia.org<\/code> is not <code>simple.wikipedia.org<\/code>.<\/p>"},"permission":{"title":"Permission","match":["permission","permissions"],"html":"  <p>Something an extension asks to be allowed to do, listed in its manifest and shown to you before you install it. \"Read and change all your data on all websites\" is the big one, and it means exactly what it says: while that extension is on, it can see anything on any page you open, including things you are typing.<\/p>"},"host-permission":{"title":"Host permission","match":["host permission","host permissions"],"html":"  <p>Permission to work on particular websites, named in the manifest, whether or not you have asked the extension to do anything. Broader and longer-lasting than <code>activeTab<\/code>, and the thing to ask for only when the extension genuinely has to run on its own.<\/p>"},"activetab":{"title":"<code>activeTab<\/code>","match":["activeTab"],"html":"  <p>A permission that gives an extension access to the tab you are looking at <em>only<\/em> once you click it, and takes it away again afterwards. It is the polite version: the extension can do nothing at all until you ask, which is why a tool built on it shows a much gentler sentence on its card.<\/p>"},"least-privilege":{"title":"Least privilege","match":["least privilege"],"html":"  <p>Asking for the smallest amount of access that will do the job, and no more. The same instinct as not handing a house key to somebody who only needs to water the plants once. It is a habit worth building now, because the consequences get much larger in the chapters about keys and servers.<\/p>"},"site-access":{"title":"Site access","match":["site access"],"html":"  <p>What an extension is allowed to reach <strong>right now<\/strong>, which is not the same as what it asked for when you installed it. <strong>Right-click any extension's icon<\/strong> in the toolbar and you can change it to <em>On click<\/em> or <em>On specific sites<\/em> without uninstalling anything.<\/p>\n  <p>Most extensions work perfectly well on <em>On click<\/em>, and almost nobody tries.<\/p>"},"popup":{"title":"Popup","match":["popup","popups"],"html":"  <p>The small panel that appears when you click an extension's icon. It is an ordinary little web page. One catch worth knowing: opening it takes the cursor out of whatever box you were typing in, so a popup that inserts text into a page needs extra work that a right-click menu does not.<\/p>"},"context-menu":{"title":"Context menu","match":["context menu","context menus","right-click menu"],"html":"  <p>The menu you get when you right-click. An extension can add its own items to it, and can say <em>only show this when the person right-clicks something they can type into<\/em>. Because the thing you right-clicked is the thing you meant, it avoids the problem popups have.<\/p>"},"side-panel":{"title":"Side panel","match":["side panel","side panels"],"html":"  <p>A strip that opens down the side of the browser and <em>stays there<\/em> while you scroll, click links and move around. Unlike a popup, it does not close the moment you look away, which makes it the right shape for anything you want beside a page rather than on top of it.<\/p>"},"text-node":{"title":"Text node","match":["text node","text nodes"],"html":"  <p>One run of readable text on a page, with no tags inside it. Code that wants to change words goes looking for text nodes rather than rewriting the whole page, because the whole page includes tags, web addresses and the page's own code - and rewriting those breaks it.<\/p>\n  <p>A phrase split over two lines in the source is two things to the computer, which is why some matches quietly fail.<\/p>"},"localstorage":{"title":"<code>localStorage<\/code>","match":["localStorage","local storage"],"html":"  <p>A small box the browser gives a page to keep things in, which survives closing the tab. You put something in under a name and get it back later by that name. It is the simplest way to make an app remember.<\/p>\n  <p>Two limits worth knowing now: it is <strong>this browser on this computer<\/strong> - nothing syncs to your phone - and anyone using that computer can read it.<\/p>"},"key-value":{"title":"Key and value","match":["key and value","key-value pair"],"html":"  <p>A way of storing things so you can find them again: the <strong>value<\/strong> is what you saved, and the <strong>key<\/strong> is the name you saved it under. Using a page's web address as the key is what lets one notes app keep a separate note for every page you visit.<\/p>\n  <p>Same idea as naming your files properly. The name is how you find the thing.<\/p>"},"accessibility":{"title":"Accessibility","match":["accessibility","accessible","a11y"],"html":"  <p>Building so that people can actually use the thing - including somebody using a keyboard with no mouse, somebody who cannot see colors the way you do, somebody whose hands shake, and somebody whose computer reads the screen aloud.<\/p>\n  <p>Not a checklist you run at the end. Almost everything on the list makes the app better for everybody: clearer labels, visible focus, information that does not depend on one sense.<\/p>"},"assistive-technology":{"title":"Assistive technology","match":["assistive technology","assistive tech"],"html":"  <p>Anything somebody uses to work a computer differently: screen readers, magnifiers, voice control, switches, high-contrast modes. It is far more common than people expect, and most of it is already built into the computer rather than bought separately.<\/p>"},"screen-reader":{"title":"Screen reader","match":["screen reader","screen readers"],"html":"  <p>Software that reads what is on screen out loud and lets you move around with the keyboard. It does not read your HTML; it reads what the browser worked out your HTML <em>means<\/em>, which is why the tags you choose matter so much.<\/p>\n  <p>Built in everywhere: VoiceOver on a Mac (<code>Cmd+F5<\/code>), Narrator on Windows (<code>Ctrl+Windows+Enter<\/code>), ChromeVox on a Chromebook (<code>Ctrl+Alt+Z<\/code>). Write the off switch down before you turn one on.<\/p>"},"semantic-html":{"title":"Semantic HTML","match":["semantic HTML","semantic markup"],"html":"  <p>Using the tag that means the thing. A <code>&lt;button&gt;<\/code> for a button, an <code>&lt;a&gt;<\/code> for a link, a <code>&lt;label&gt;<\/code> for a label, real headings in order.<\/p>\n  <p>The highest-leverage thing in this chapter. A real button is focusable, works with Enter and Space, and announces itself as a button, all for free. A <code>&lt;div&gt;<\/code> painted to look like one does none of that until you add it back by hand, and you will miss some.<\/p>"},"focus":{"title":"Focus","match":["focus","focused"],"html":"  <p>Where the keyboard currently is. Press Tab and focus moves to the next thing you can interact with. If something cannot take focus, a keyboard user cannot reach it, and for a lot of people that means it does not exist.<\/p>"},"focus-ring":{"title":"Focus ring","match":["focus ring","focus outline","focus indicator"],"html":"  <p>The outline a browser draws around whatever has focus. Browsers put it there for free and it is the only way a keyboard user can see where they are.<\/p>\n  <p>Removing it because it looks untidy is the single most common accessibility mistake on the web, and it is usually one line: <code>outline: none<\/code>. If you take it away, replace it with something clearer. Never just take it away.<\/p>"},"tab-order":{"title":"Tab order","match":["tab order","tabbing order"],"html":"  <p>The order Tab visits things in. By default it follows the order of your HTML, which is one more reason to write the page in the order it should be read. If the tab order jumps around the screen at random, something is reordering things with CSS and the markup no longer matches what people see.<\/p>"},"accessible-name":{"title":"Accessible name","match":["accessible name"],"html":"  <p>What assistive technology calls something. It comes from a label, an <code>aria-label<\/code>, alt text, or the words inside the element - and when there is none, a control is announced as just \"button\" or \"text box\", which tells the person nothing at all.<\/p>\n  <p>You can see it for any element in Developer Tools: Elements panel, then the Accessibility tab in the sidebar.<\/p>"},"label":{"title":"<code>&lt;label&gt;<\/code>","match":["label","labels","&lt;label&gt;"],"html":"  <p>The visible text that says what a form field is for, tied to the field with <code>for<\/code> and the field's <code>id<\/code>:<\/p>\n  <pre class=\"sample\">&lt;label for=\"email\"&gt;Your email&lt;/label&gt;\n&lt;input id=\"email\" type=\"email\"&gt;<\/pre>\n  <p>A properly connected label is announced with the field, and clicking it focuses the field, which makes it easier to hit.<\/p>"},"placeholder":{"title":"Placeholder is not a label","match":["placeholder","placeholder text"],"html":"  <p>Faint gray text inside a box is not a label. It vanishes the moment you type, so anybody who loses their place has nothing to go back to; it usually fails contrast; and it may not be announced at all. Use a real <code>&lt;label&gt;<\/code> that stays on the page, and keep the placeholder for an example if you want one.<\/p>"},"contrast-ratio":{"title":"Contrast ratio","match":["contrast ratio","contrast"],"html":"  <p>How different two colors are, written like <code>4.5:1<\/code>. Normal text usually needs at least <strong>4.5 to 1<\/strong> against its background; large text can go down to 3 to 1.<\/p>\n  <p>Pale gray on white is the classic failure. It looks elegant on a good monitor in a dark room and disappears on a phone outdoors.<\/p>"},"color-alone":{"title":"Color as the only signal","match":["color as the only signal","color alone"],"html":"  <p>When the only difference between two states is their color - red for wrong and green for right, a yellow tile and a green tile. For a lot of people there is then no difference at all.<\/p>\n  <p>The fix is never to stop using color. It is to <strong>add a second signal<\/strong>: a symbol, a word, a border, a position. Color then becomes the fast way to read it rather than the only way.<\/p>"},"colorblindness":{"title":"Colorblindness","match":["colorblind","color blind","colorblindness","deuteranopia"],"html":"  <p>Seeing some colors as closer together than most people do. Around one man in twelve has some form of it. <strong>Deuteranopia<\/strong> is the most common, and it pulls green towards gray - which is why a green \"correct\" tile and a gray \"wrong\" tile can end up looking almost identical.<\/p>\n  <p>Chrome can show you: Developer Tools, then the Rendering drawer, then <em>Emulate vision deficiencies<\/em>.<\/p>"},"aria":{"title":"ARIA","match":["ARIA"],"html":"  <p>Extra attributes that tell assistive technology things plain HTML cannot express. Genuinely useful, and the most misused thing on the web, because people reach for it instead of just using the right tag.<\/p>\n  <p>The rule people say out loud is <strong>the first rule of ARIA is don't use ARIA<\/strong>. If real HTML can do the job, use real HTML.<\/p>"},"aria-live":{"title":"Live region (<code>aria-live<\/code>)","match":["aria-live","live region","live regions"],"html":"  <p>The one piece of ARIA this course asks you to use. When something changes on the page by itself - a result appears, a score updates, an error shows - nothing announces it, because no HTML tag means <em>say this out loud when it changes<\/em>.<\/p>\n  <pre class=\"sample\">&lt;p id=\"status\" aria-live=\"polite\"&gt;&lt;/p&gt;<\/pre>\n  <p>Put text in that paragraph and a screen reader reads it. The element has to be on the page <em>before<\/em> the text changes, or nothing is announced.<\/p>"},"lighthouse":{"title":"Lighthouse","match":["Lighthouse"],"html":"  <p>An audit built into Chrome's Developer Tools. Tick Accessibility, click Analyze, and you get a score out of 100 plus a list of what is wrong and which elements are wrong, in plain words.<\/p>\n  <p>It only runs on a real web address, not a file from your computer. And a score of 100 is not a certificate - it checks what a machine can check, which is not everything.<\/p>"},"devtools-accessibility":{"title":"The Accessibility tab","match":["Accessibility pane","Accessibility tab"],"html":"  <p>In Developer Tools: the Elements panel, then the sidebar on the right where Styles and Computed live. It is usually hidden behind the small <strong>≫<\/strong> button at the end of that row, which is why almost nobody finds it. It shows what the selected element is <em>called<\/em> and what it counts as.<\/p>\n  <p>Easier route: press <code>Ctrl+Shift+P<\/code> (<code>Cmd+Shift+P<\/code> on a Mac) with Developer Tools open and type what you want.<\/p>"},"listenmode":{"title":"ListenMode","match":["ListenMode"],"html":"  <p>A small tool built for this course. It hides the page and says out loud what the keyboard lands on as you press Tab - <em>\"Submit, button\"<\/em>, or revealingly, <em>\"button, with no name\"<\/em>.<\/p>\n  <p><strong>It is a demonstration, not a screen reader.<\/strong> A real one reads your whole computer, has browse and focus modes and hundreds of commands. ListenMode does one slice. Enough to find holes in your own work; not enough to tell you what using a screen reader is really like.<\/p>"},"fieldset":{"title":"<code>&lt;fieldset&gt;<\/code> and <code>&lt;legend&gt;<\/code>","match":["fieldset","legend"],"html":"  <p>How you name a <em>group<\/em> of form controls, usually radio buttons. Without it a person hears \"Morning, radio button, one of three\" and has no idea what question they are answering.<\/p>\n  <pre class=\"sample\">&lt;fieldset&gt;\n  &lt;legend&gt;Which session?&lt;/legend&gt;\n  ...the radio buttons...\n&lt;/fieldset&gt;<\/pre>"},"reduced-motion":{"title":"Reduced motion","match":["prefers-reduced-motion","reduced motion"],"html":"  <p>Some people get genuinely unwell from things moving on screen, and their computer already knows they have asked for less of it. <code>prefers-reduced-motion<\/code> is how your page finds out, so you can shorten or switch off animations without being asked.<\/p>"},"telling-vs-checking":{"title":"Telling is not checking","match":["telling is not checking"],"html":"  <p>You asked the AI for something. It said yes. Those are two different facts, and only one of them is evidence.<\/p>\n  <p>The biggest idea in this course, and it is not really about accessibility - it is about every instruction you will ever give an AI. The output looking right is not the same as the output being right, and the only way to close that gap is to go and look.<\/p>"},"universal-design":{"title":"Universal design","match":["universal design","universally designed"],"html":"  <p>Designing something so that the widest possible range of people can use it, without anybody needing a special version.<\/p>\n  <p>The classic example is not on a screen at all: the dropped kerb at a street corner was put there for wheelchairs, and it is now used by everybody with a stroller, a suitcase, a delivery trolley or a bad knee. Captions were for deaf viewers; now half the world watches with them on in a noisy room.<\/p>\n  <p>That is the pattern, and it is why this is not a favor you do for a small group. Big clear buttons, labels that stay put, text you can read in sunlight, something that works without a mouse - every one of those is better for <em>everyone<\/em>, some of the time, and essential for <em>somebody<\/em>, all of the time.<\/p>"},"cdn":{"title":"CDN","match":["CDN","CDNs","content delivery network"],"html":"  <p>Short for <em>content delivery network<\/em>: a company that keeps copies of popular libraries on computers all over the world, so a page can fetch one quickly wherever it is opened. The two big free ones are <strong>cdnjs<\/strong> and <strong>jsDelivr<\/strong>.<\/p>\n  <p>A library address reads like a label: who is handing it over, which library, which version, which file.<\/p>\n  <pre class=\"sample\">cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js<\/pre>"},"dependency":{"title":"Dependency","match":["dependency","dependencies","depends on"],"html":"  <p>A library your app cannot work without. Take the line away and the app breaks. Every library you borrow is a dependency, and every dependency is something you are trusting.<\/p>"},"version-number":{"title":"Version number","match":["version number","version numbers"],"html":"  <p>Which release of a library you are getting, usually three numbers like <code>4.5.1<\/code>. The first changes when the library changes in a way that might break your app, the second when something new is added, the third for small fixes.<\/p>"},"pinned":{"title":"Pinning a version","match":["pinned","pin the version","pinning","pin a version"],"html":"  <p>Putting an exact version number in a library's address, so your page always gets that same version. An address that says <code>latest<\/code>, or leaves the number out, quietly gets whatever is newest the day the page opens - which is how an app breaks without you changing anything.<\/p>"},"official-source":{"title":"Official source","match":["official source","official line"],"html":"  <p>The library's own website, run by the people who wrote it. Big CDNs keep copies, and copies can fall behind. When in doubt, get the line from the official source, not from the AI.<\/p>"},"maintained":{"title":"Maintained","match":["maintained","unmaintained","looking after it"],"html":"  <p>A library somebody is still looking after: fixing problems, answering questions, releasing new versions. You can tell by when its files were last changed on GitHub. An unmaintained library still works; it just means nobody is coming to fix it if a problem turns up.<\/p>"},"background-check":{"title":"The background check","match":["background check","the background check","four questions"],"html":"  <p>Four questions to ask about any library before you trust it:<\/p>\n  <ol>\n    <li><strong>Is it real?<\/strong><\/li>\n    <li><strong>Where is it coming from?<\/strong><\/li>\n    <li><strong>Is anybody still looking after it?<\/strong><\/li>\n    <li><strong>Is this the newest version?<\/strong><\/li>\n  <\/ol>\n  <p>Old is not the same as bad. Old <em>and<\/em> doing something risky is the thing to watch.<\/p>"},"supply-chain-attack":{"title":"Supply chain attack","match":["supply chain attack","supply chain attacks","supply chain"],"html":"  <p>An attack that comes in through something you borrowed rather than something you built. In 2024, the address of a library called polyfill.io changed hands, and the new owner sent harmful code to visitors of more than a hundred thousand websites that had trusted it for years. None of those sites changed a thing.<\/p>"},"invented-package":{"title":"Invented libraries (slopsquatting)","match":["invented library","invented package","slopsquatting","made-up library","made up a name"],"html":"  <p>AI tools sometimes suggest a library that does not exist, and they tend to invent the same names repeatedly. Anyone can then publish a real library under that invented name, with whatever code they like inside. Checking that a library is real before you use it is the whole defense.<\/p>"},"minified":{"title":"Minified","match":["minified",".min.js","min.js"],"html":"  <p>Code squashed onto as few lines as possible, with the spaces and comments removed, so it downloads faster. The <code>.min<\/code> in <code>qrcode.min.js<\/code> means minified. It is for computers, not for reading.<\/p>"},"csv":{"title":"CSV","match":["CSV",".csv"],"html":"  <p><em>Comma-separated values<\/em>: a spreadsheet saved as plain text, one row per line, with commas between the columns. Every spreadsheet program can open and save it, which makes it the easiest way to move data between programs.<\/p>\n  <pre class=\"sample\">Month,Tacos,Burritos\nJanuary,420,310\nFebruary,388,295<\/pre>"},"dashboard":{"title":"Dashboard","match":["dashboard","dashboards"],"html":"  <p>A screen that shows what a pile of numbers means at a glance: a few big numbers at the top, charts underneath. The spreadsheet holds the data; the dashboard tells the story.<\/p>"},"fork":{"title":"Fork","match":["fork","forks","forked"],"html":"  <p>A copy of somebody's project that other people carry on working on separately. When a popular library stops being looked after, a fork is often how it keeps going.<\/p>"},"wasm":{"title":"WebAssembly (wasm)","match":["wasm","WebAssembly"],"html":"  <p>A way to run very fast code inside a web page. Libraries that do heavy work - tracking a face thirty times a second, for instance - often ship that part as <code>.wasm<\/code> files alongside their JavaScript. The two halves are made to fit each other, so pin them to the same version.<\/p>"},"game-loop":{"title":"Game loop","match":["game loop","the game loop"],"html":"  <p>The heartbeat of every game: a few lines that run about sixty times a second. Each time, they move things a little, check what touched what, and draw the new picture. Everything that seems to happen continuously in a game is really this loop running very fast.<\/p>"},"canvas":{"title":"Canvas","match":["canvas","&lt;canvas&gt;"],"html":"  <p>A blank rectangle on a page that code paints on: lines, circles, words, whole photos. It shows nothing until the code draws something.<\/p>\n  <p>A canvas remembers dots, not shapes. Once a circle is painted it is just colored dots, so to move it you paint over it and draw it again somewhere else.<\/p>"},"pixel":{"title":"Pixel","match":["pixel","pixels"],"html":"  <p>One dot of a picture. Every pixel is four numbers: how much red, green and blue (each 0 to 255), and how see-through it is. Change the numbers and the picture changes - that is all a photo filter is.<\/p>\n  <pre class=\"sample\">255, 255, 255, 255   white, solid\n0, 0, 0, 255         black, solid\n255, 0, 0, 0         red, but invisible<\/pre>"},"coordinates":{"title":"Coordinates","match":["coordinates","coordinate","(0","0)"],"html":"  <p>The address of a spot on a canvas: how far across, then how far down. The top-left corner is <code>(0, 0)<\/code>, and going <em>down<\/em> makes the second number bigger - the opposite of a graph in math class.<\/p>"},"pointer-events":{"title":"Pointer events","match":["pointer events","pointer event"],"html":"  <p>One set of code that works for a mouse, a pen and a finger alike: <em>down<\/em> (start), <em>move<\/em> (keep going), <em>up<\/em> (stop). Before pointer events, mouse and touch needed separate code.<\/p>"},"device-pixel-ratio":{"title":"<code>devicePixelRatio<\/code>","match":["devicePixelRatio"],"html":"  <p>How many real screen dots fit in each dot you see. On most phones and newer laptops it is 2 or 3. A canvas that ignores it looks blurry, because it is being stretched.<\/p>"},"transparency":{"title":"Transparency","match":["transparency","transparent","see-through"],"html":"  <p>Parts of a picture you can see through. A signature saved with a transparent background is just ink, with nothing behind it, so it can sit on top of any document. Only some picture formats can store it - PNG can, JPG cannot.<\/p>"},"png":{"title":"PNG","match":["PNG",".png"],"html":"  <p>A picture format that keeps every dot exactly, including how see-through it is. Best for screenshots, signatures, logos and anything with sharp edges or a see-through background. Photos are usually smaller as a JPG.<\/p>"},"exif":{"title":"EXIF","match":["EXIF"],"html":"  <p>Hidden information stored inside a photo file: the phone or camera, the date and time, which way up to show it - and often the exact place it was taken. You cannot see it in the picture, but anybody with the file can read it.<\/p>\n  <p>Painting a photo onto a canvas and saving a new picture leaves it all behind, because only the dots come along.<\/p>"},"gps-location":{"title":"GPS location (in a photo)","match":["GPS location","GPS tab","GPS"],"html":"  <p>The latitude and longitude of where a photo was taken, saved in its EXIF information by most phones. Precise enough to find a front door. On a Mac, Preview's Inspector shows it; on Windows, the file's Properties, Details tab.<\/p>"},"blob-address":{"title":"<code>blob:<\/code> address","match":["blob: address","blob:"],"html":"  <p>A temporary address a browser makes up for a file you chose, so the page can use it. It only means something inside that one tab, on that one computer. Nothing was uploaded to get it.<\/p>"},"getusermedia":{"title":"<code>getUserMedia<\/code>","match":["getUserMedia"],"html":"  <p>The code a page uses to ask for your camera or microphone. It is what makes the browser show <em>\"wants to use your camera\"<\/em>. If you say no, a good app tells you how to change your mind; a poor one just does nothing.<\/p>"},"filter":{"title":"Filter (photo)","match":["filter","filters"],"html":"  <p>A rule that changes every pixel of a picture the same way. Black and white sets red, green and blue to one brightness number. Negative flips each number to 255 minus itself. A filter is arithmetic, done to every dot.<\/p>"},"secure-context":{"title":"Secure page","match":["secure page","secure pages","secure web address","secure address"],"html":"  <p>A page whose address starts <code>https://<\/code>. Browsers only trust secure pages with powerful things like the camera, the microphone and your location. Your <code>github.io<\/code> address is one. A file opened from your own computer is trusted by Chrome but not by every browser.<\/p>"},"qr-code":{"title":"QR code","match":["QR code","QR codes"],"html":"  <p>Text - usually a web address - drawn as a square pattern a camera can read. The three big squares in the corners tell a scanner where the code is and which way up. There is enough spare information inside that a scratched code often still reads.<\/p>"},"quishing":{"title":"Quishing","match":["quishing"],"html":"  <p>Phishing with a QR code. Scammers print their own codes and stick them over real ones - on parking meters, restaurant tables, posters - so a scan leads to a fake page. The defense: look at the address before you go.<\/p>"},"link-shortener":{"title":"Link shortener","match":["link shortener","link shorteners"],"html":"  <p>A service like <code>bit.ly<\/code> that turns a long address into a short one, then forwards you on. Handy, but it hides where you will really end up - so a short link in a QR code deserves a second look.<\/p>"},"animation-loop":{"title":"Animation loop","match":["animation loop"],"html":"  <p>How anything moves on a screen: about sixty times a second, work out how much time has passed, move everything a little, check what touched what, wipe the canvas, and paint it all again. In a game it is called the game loop.<\/p>"},"request-animation-frame":{"title":"<code>requestAnimationFrame<\/code>","match":["requestAnimationFrame"],"html":"  <p>The browser's way of saying <em>\"just before you next redraw the screen, run this.\"<\/em> The code it runs ends by asking again, which is what makes the loop. It pauses by itself in a tab you are not looking at.<\/p>"},"collision":{"title":"Collision","match":["collision","collisions","collide"],"html":"  <p>Two things in a game touching - the star reaching the basket, the snake hitting the wall. Every turn of the loop, the code checks whether any of them overlap, and decides what happens.<\/p>"},"in-memory":{"title":"Memory (a page's)","match":["in memory","the page's memory"],"html":"  <p>Where a page keeps what it knows while it is open: the score, the list you typed, which question you are on. Fast, and temporary - refresh or close the tab and it is gone. To remember, an app has to put things in <em>storage<\/em> instead.<\/p>"},"storage":{"title":"Storage","match":["storage"],"html":"  <p>Somewhere an app can keep things that survive a refresh, a closed tab and a restart. The simplest kind is <code>localStorage<\/code>, a small box the browser keeps for each website.<\/p>"},"application-tab":{"title":"Application tab","match":["Application tab"],"html":"  <p>The part of Developer Tools that shows what a site has saved in your browser. Open it with right-click, Inspect, then <strong>Application<\/strong>, and look under Storage, Local storage. You can read every saved value there - and change it, which is the point worth remembering.<\/p>"},"json-stringify":{"title":"<code>JSON.stringify<\/code>","match":["JSON.stringify"],"html":"  <p>Turns data (a list, an object) into JSON text, so it can be saved in <code>localStorage<\/code>, put in a link, or written to a file.<\/p>\n  <pre class=\"sample\">JSON.stringify(['tent', 'stove'])   →   '[\"tent\",\"stove\"]'<\/pre>"},"json-parse":{"title":"<code>JSON.parse<\/code>","match":["JSON.parse"],"html":"  <p>The other direction: turns JSON text back into data the code can use. If the text breaks a JSON rule, it refuses the whole thing - so wrap it in try and catch whenever the text came from somewhere you do not control.<\/p>"},"editable-content":{"title":"Editable content","match":["editable content","teacher-editable content","content vs machine"],"html":"  <p>The parts of an app somebody might want to change without programming: questions, words, names, starting items. Your specification asks for them in one clearly labeled list at the top of the script, so the rest of the code only <em>reads<\/em> the list - and anybody can update it.<\/p>"},"export-import":{"title":"Export and import","match":["export","exports","exported","import","imports","imported"],"html":"  <p><strong>Export<\/strong> writes an app's data out as a file the person keeps. <strong>Import<\/strong> reads such a file back in - after the browser was cleared, or on another device. Together they mean the data belongs to the person, not the app. A good import checks the file and asks before replacing anything.<\/p>"},"backup":{"title":"Backup","match":["backup","backups"],"html":"  <p>A copy of your data kept somewhere else, so losing the original is not a disaster. Browser storage can be emptied in one click; an exported file in a safe place cannot.<\/p>"},"lock-in":{"title":"Lock-in","match":["lock-in","locked in"],"html":"  <p>When an app keeps your data where only it can see it, so leaving means losing it. Sometimes careless, often deliberate. An Export button is the cure.<\/p>"},"sync":{"title":"Sync","match":["sync","synced","syncing"],"html":"  <p>Keeping the same data up to date in more than one place: change it on your laptop, see it on your phone. Real sync needs one place every device can reach - a server. A link or a file only hands over a <em>copy<\/em>, once.<\/p>"},"server":{"title":"Server","match":["server","servers"],"html":"  <p>A computer somewhere that is always on, which other devices talk to over the internet. Websites live on servers. So does any data that more than one device needs to share.<\/p>"},"front-end":{"title":"Front end","match":["front end","front-end"],"html":"  <p>The part of an app that runs in your browser, on your device: everything you have built so far. Anybody can read front-end code with View Source or Developer Tools - so it can never keep a secret.<\/p>"},"back-end":{"title":"Back end","match":["back end","back-end"],"html":"  <p>The part of an app that runs on a server: where shared data is kept and where secrets can safely live. Signing in to the same account on any device works because of a back end.<\/p>"},"private-window":{"title":"Private window","match":["private window","private windows","incognito"],"html":"  <p>A browser window that forgets everything when you close it: history, sign-ins, and anything a site saved in storage. Some refuse to let sites save at all. A well-built app keeps working anyway and says it cannot remember.<\/p>"},"utc":{"title":"UTC","match":["UTC"],"html":"  <p>The worldwide standard time computers use under the hood. Your <em>today<\/em> and UTC's today are different dates for part of every day, which is why an app that works out dates in UTC can put your evening's tick on tomorrow.<\/p>"},"core-loop":{"title":"Core loop","match":["core loop","core loops"],"html":"  <p>The thing a player does again and again. Say it in one sentence and you understand the game: <em>guess a word, read the colors, guess better.<\/em> If the core loop is not fun, nothing added on top will save it - so build it first and play it.<\/p>"},"clicker-game":{"title":"Clicker (idle) game","match":["clicker","clicker game","idle game"],"html":"  <p>A game where you tap to earn, spend what you earn on things that earn for you, and watch the number climb - even while you are away. Cookie Clicker made the kind famous.<\/p>"},"balancing":{"title":"Balancing","match":["balancing","balance the game"],"html":"  <p>Adjusting the numbers in a game - prices, speeds, lives, rewards - until it feels right. Patient, unglamorous, and most of a game designer's job. Keeping those numbers in one settings list at the top makes it a hand edit.<\/p>"},"difficulty-curve":{"title":"Difficulty curve","match":["difficulty curve","difficulty"],"html":"  <p>How a game gets harder as the player gets better: levels, a speed-up, Easy and Hard, a puzzle rating that grows. Too steep and people quit; too flat and they get bored.<\/p>"},"flow":{"title":"Flow","match":["flow"],"html":"  <p>The feeling of being so absorbed that you lose track of time - when something is hard enough to need all your attention and not so hard that you give up. The psychologist Mihaly Csikszentmihalyi named it; game designers chase it.<\/p>"},"practice-mode":{"title":"Practice mode","match":["practice mode","no-fail mode"],"html":"  <p>A way to play with no losing and no timer - just learning. Kind to beginners, and to anybody who wants to play without pressure.<\/p>"},"juice":{"title":"Juice","match":["juice","juicy"],"html":"  <p>Everything a game does to make an action feel satisfying - a bounce, a flash, a sound, a number that pops. It changes nothing about the rules and a lot about whether people keep playing. Keep it calm when a computer asks for reduced motion.<\/p>"},"playtest":{"title":"Playtest","match":["playtest","playtesting","playtester"],"html":"  <p>Watching somebody else play your game - quietly, without helping. Every place they get stuck is something the game should explain by itself.<\/p>"},"pass-and-play":{"title":"Pass-and-play","match":["pass-and-play","pass and play"],"html":"  <p>Two players taking turns on the same screen, passing the device back and forth. The simplest kind of multiplayer - no accounts, no server.<\/p>"},"minimax":{"title":"Minimax","match":["minimax"],"html":"  <p>How a computer plays a board game well: it imagines every move it could make, every reply you could make, and so on a few moves deep, then picks the move that leaves it best off if you play your best too. Chess computers work this way. It is not the same kind of AI as the one you prompt.<\/p>"},"finish-list":{"title":"Finish list","match":["finish list"],"html":"  <p>The things that turn a game that works into a game that feels finished: a start screen, Play again, a high score that remembers, pause, keyboard and touch, difficulty, juice, sharing a result. It is in section 7 of the games field guide.<\/p>"},"compulsion-loop":{"title":"Hooks (compulsion loops)","match":["compulsion loop","compulsion loops","hooks you","hook you"],"html":"  <p>Design tricks that pull players back whether or not they are having fun: streaks you are afraid to break, daily rewards, random prizes, paying to skip a wait. Some are harmless; some are built to work on people who cannot easily stop.<\/p>"},"ai-studio":{"title":"Google AI Studio","match":["AI Studio","Google AI Studio"],"html":"  <p>Google's free, in-the-browser workbench for its Gemini AI models, at <code>aistudio.google.com<\/code>. The <strong>Playground<\/strong> is for steering an AI in a chat; <strong>Build mode<\/strong> turns a description into a working app with an AI inside it. You must be 18 or older to use it.<\/p>"},"gemini":{"title":"Gemini","match":["Gemini"],"html":"  <p>Google's family of AI models - the AI that answers in AI Studio, and the one your Build mode apps call.<\/p>"},"build-mode":{"title":"Build mode","match":["Build mode"],"html":"  <p>The part of AI Studio where you describe an app and it writes every file, runs it, and lets you share or publish it. The apps it makes can call Gemini themselves, with the key kept safely on a server.<\/p>"},"system-instruction":{"title":"System instruction","match":["system instruction","system instructions"],"html":"  <p>A hidden first message that tells an AI who it is, how to talk and what rules to follow, before the user types anything. Every AI app you use has one, written by whoever built it. In a Build mode app, it lives on the server where visitors cannot read or change it.<\/p>"},"temperature":{"title":"Temperature","match":["temperature"],"html":"  <p>A dial for how predictable an AI's answers are. Near 0, the same question gets nearly the same answer every time - good for explaining. Higher, the answers vary more and get more creative - good for names and ideas, and more likely to wander off.<\/p>"},"ai-model":{"title":"Model","match":["model","models","the model","a model"],"html":"  <p>A particular trained AI. AI Studio lets you pick between several Gemini models: bigger ones are usually smarter and slower, smaller ones faster.<\/p>"},"token":{"title":"Token","match":["token","tokens"],"html":"  <p>The small chunks of text an AI reads and writes - roughly three-quarters of a word each. Limits on how much you can paste, how long an answer can be, and how much you can use for free are counted in tokens.<\/p>"},"api-key":{"title":"API key","match":["API key","API keys"],"html":"  <p>A long, password-like string that proves which account an app's requests come from. Every request made with your key counts against your account - so anyone who has it can use your account. Never put one in front-end code: anything in a web page can be read by anyone who visits.<\/p>"},"prompt-injection":{"title":"Prompt injection","match":["prompt injection"],"html":"  <p>Talking an AI out of its instructions - <em>\"ignore your rules just this once\"<\/em>. A good system instruction resists most attempts, but not all, so never rely on one alone for anything that really matters.<\/p>"},"hallucination":{"title":"Hallucination","match":["hallucination","hallucinated","hallucinate","hallucinates"],"html":"  <p>When an AI produces something that sounds right and is not - an ingredient that is not in the fridge, a quiz answer that is wrong - in the same confident voice it uses when it is right. Inside an app, a stranger may not know enough to notice, so check what it says on things you know.<\/p>"},"env-file":{"title":"<code>.env<\/code> and environment variables","match":[".env",".env.example","environment variable","environment variables"],"html":"  <p>The professional place to keep secrets like API keys: in the server's settings, not in the code. <code>.env.example<\/code> is a template that shows which secrets an app needs, with placeholders instead of the real ones. The code asks for a secret by name, like <code>process.env.GEMINI_API_KEY<\/code>.<\/p>"},"gitignore":{"title":"<code>.gitignore<\/code>","match":[".gitignore"],"html":"  <p>A list of files that must never be uploaded to a code repository - a file of real secrets most of all. Build mode apps come with one already.<\/p>"},"react":{"title":"React","match":["React"],"html":"  <p>A popular way to build web pages out of reusable pieces, made by Meta. Build mode writes its front ends in React - the <code>App.tsx<\/code> file. You do not need to read it to use it.<\/p>"},"installable-app":{"title":"Installable app (PWA)","match":["installable app","installable apps","PWA","PWAs","progressive web app","progressive web apps"],"html":"  <p>A web page that has told the browser <em>I am an app<\/em>, so the browser offers to put it on your home screen with its own icon, opening in its own window. It is still your page at your web address - no app store, no review, no fee. Professionals call it a <strong>progressive web app<\/strong>, or <strong>PWA<\/strong>.<\/p>"},"web-manifest":{"title":"<code>manifest.json<\/code>","match":["manifest.json","manifest","the manifest","web app manifest"],"html":"  <p>The note on the front of a folder. For an installable app it gives the app's name, its icons, where it starts, and <code>\"display\": \"standalone\"<\/code> so it opens in its own window. (In the extensions chapter, the same file name did the same kind of job for an extension.) It is JSON: no comments, no trailing commas, double quotes only.<\/p>"},"standalone":{"title":"Standalone","match":["standalone"],"html":"  <p>The manifest setting that opens an installed app in its own window, with no address bar or tabs - the line that makes a web page feel like an app.<\/p>"},"app-icon":{"title":"App icon","match":["app icon","app icons","icon-192.png","icon-512.png","apple-touch-icon"],"html":"  <p>The picture on the home screen. An installable app needs it at exactly 192 by 192 and 512 by 512 pixels, named in the manifest. iPhones look for their own line, <code>apple-touch-icon<\/code>, in the page. Simple, bold, no words: it ends up the size of a fingertip.<\/p>"},"add-to-home-screen":{"title":"Add to Home Screen","match":["Add to Home Screen","Add to Home screen","home screen"],"html":"  <p>How you install a web app on a phone: on an iPhone, the Share button then <em>Add to Home Screen<\/em>; on Android, Chrome's menu then <em>Install app<\/em> or <em>Add to Home screen<\/em>. It only works from a real <code>https://<\/code> address.<\/p>"},"ai-tech-stack":{"title":"AI tech stack","match":["AI tech stack","tech stack"],"html":"  <p>The set of tools you use together, each for the job it does best - here, an image AI for the icon, a small tool to resize it, your usual AI for the code, and GitHub to put it online. Choosing the right AI for each step, instead of forcing one to do everything, is a real skill.<\/p>"},"service-worker-offline":{"title":"Service worker","match":["service worker","service workers"],"html":"  <p>A small extra file that sits between your app and the internet. For an installable app, it can save a copy of the app on the device so it still opens with no signal. Not needed to install - and the saved copy can keep showing an old version for a while after you change the app.<\/p>"},"api":{"title":"API","match":["API","APIs"],"html":"  <p>A menu a service publishes for other programs: send a question in an agreed shape, get an answer back, usually as JSON. A library runs inside your page; an API runs on somebody else's computer and sends back only the result.<\/p>"},"endpoint":{"title":"Endpoint","match":["endpoint","endpoints"],"html":"  <p>One question an API answers, with its own web address - the part before the <code>?<\/code>. Open-Meteo has a place-search endpoint and a forecast endpoint. The details go after the <code>?<\/code>, as a query string.<\/p>"},"fetch":{"title":"<code>fetch<\/code>","match":["fetch","fetch()"],"html":"  <p>The JavaScript word for \"ask this web address and give me the answer\". When you see <code>fetch(<\/code> in your app, that is the line where it asks an API. The answer arrives a moment later, so the code around it waits.<\/p>"},"network-tab":{"title":"Network tab","match":["Network tab"],"html":"  <p>The part of the Developer Tools that lists every request a page makes. Click one to see exactly what was sent and what came back - the first place to look when an API app misbehaves.<\/p>"},"rate-limit":{"title":"Rate limit","match":["rate limit","rate limits","too many requests"],"html":"  <p>How a free API stays fair: ask too often and it stops answering for a while. Ask when a person presses a button, never on every keystroke or on a timer.<\/p>"},"cors":{"title":"CORS","match":["CORS"],"html":"  <p>The rule that lets a service decide whether web pages on other sites may read its answers. A red Console line mentioning CORS usually means the service has said no to browsers - pick a different API - or the app is asking the wrong address.<\/p>"}};
+  </script>
+  <script>
+    /* ====================================================================
+       Vibe Coding - vocabulary pop-ups
+       Inlined by the build into every lab and reading, after lab.js.
+
+       The build also inlines a VOCAB object (from shared/vocabulary.html):
+
+         VOCAB = {
+           "tag": { title: "Tag", match: ["tag", "tags"], html: "<p>...</p>" },
+           ...
+         }
+
+       What this script does:
+         1. Walks the text of the page and, the FIRST time a vocabulary term
+            appears in each step (or each section, on a reading), wraps that
+            word in a small button. Later mentions in the same step are left
+            alone, so a page is not covered in links.
+         2. Clicking the button opens a small pop-up (a native <dialog>) with
+            the term's definition and a link to the full vocabulary page.
+
+       It never touches code samples in <pre>, the demo <textarea>s, links,
+   other buttons, headings, or the pretend-browser chrome. Inline <code>
+   IS allowed when the whole code element is the term - that is where
+   "<title>" appears in a sentence - but not inside a longer code sample.
+   ==================================================================== */
+(function () {
+  'use strict';
+  if (typeof VOCAB !== 'object' || !VOCAB) return;
+  const dialog = document.getElementById('vocab-dialog');
+  if (!dialog) return;
+
+  // ---------------------------------------------------------------
+  // 1. ONE REGULAR EXPRESSION FOR EVERY SPELLING OF EVERY TERM
+  // Longest spellings first, so "opening tag" wins over "tag".
+  // ---------------------------------------------------------------
+  const spellings = [];             // [{ text, id }]
+  Object.keys(VOCAB).forEach(function (id) {
+    (VOCAB[id].match || []).forEach(function (text) {
+      if (text.trim()) spellings.push({ text: text.trim(), id: id });
+    });
+  });
+  spellings.sort(function (a, b) { return b.text.length - a.text.length; });
+  const byLower = {};
+  spellings.forEach(function (s) { byLower[s.text.toLowerCase()] = s.id; });
+
+  function escapeRegex(text) { return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  const pattern = new RegExp(spellings.map(function (s) { return escapeRegex(s.text); }).join('|'), 'gi');
+
+  // A match only counts if it is a whole word: no letter or digit directly
+  // before it (when it starts with one) or after it (when it ends with one).
+  // "tag" must not light up inside "tags" or "stage".
+  // Dots, hyphens, slashes and underscores count as glue too, so "html" does
+  // not light up inside the file name "qr-code.html".
+  const GLUE = /[\w.\-\/_]/;
+  function isWholeWord(text, start, end) {
+    const first = text[start], last = text[end - 1];
+    const before = text[start - 1] || ' ', after = text[end] || ' ';
+    if (/\w/.test(first) && GLUE.test(before)) return false;
+    if (/\w/.test(last) && GLUE.test(after)) return false;
+    return true;
+  }
+
+  // ---------------------------------------------------------------
+  // 2. WHERE NOT TO LOOK
+  // ---------------------------------------------------------------
+  const SKIP = 'pre, textarea, svg, a, button, label, input, select, script, style, h1, h2, dialog, .fake-chrome, .contents, .ribbon, .term-link, .tools-note, .submit-card';
+
+  function skippable(node) {
+    for (let el = node.parentElement; el; el = el.parentElement) {
+      if (el.matches(SKIP)) return true;
+    }
+    return false;
+  }
+
+  // ---------------------------------------------------------------
+  // 3. LINK THE FIRST MENTION OF EACH TERM IN EACH BLOCK
+  // A "block" is a step body on a lab, or a section on a reading.
+  // ---------------------------------------------------------------
+  const main = document.getElementById('main');
+  if (!main) return;
+  let blocks = Array.from(main.querySelectorAll('.step-body, :scope > section'));
+  if (!blocks.length) blocks = [main];
+
+  blocks.forEach(function (block) {
+    const seen = new Set();
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue.trim() && !skippable(node)) textNodes.push(node);
+    }
+    textNodes.forEach(function (textNode) { linkTerms(textNode, seen); });
+  });
+
+  function linkTerms(textNode, seen) {
+    const text = textNode.nodeValue;
+
+    // Inside inline <code>, link ONLY when the whole code element is the term:
+    // <code>&lt;title&gt;</code> in a sentence is a mention and should link, but
+    // a code sample like <code>&lt;p&gt;Some &lt;strong&gt;bold&lt;/strong&gt; words&lt;/p&gt;</code>
+    // is an example, not a mention, and should stay plain.
+    const codeEl = textNode.parentElement && textNode.parentElement.closest('code');
+    const codeWhole = codeEl ? codeEl.textContent.trim() : null;
+
+    pattern.lastIndex = 0;
+    let match, last = 0;
+    const pieces = [];
+    while ((match = pattern.exec(text))) {
+      const start = match.index, end = start + match[0].length;
+      const id = byLower[match[0].toLowerCase()];
+      if (!id || seen.has(id) || !isWholeWord(text, start, end)) continue;
+      if (codeEl && match[0] !== codeWhole) continue;      // a code sample, not a mention
+      seen.add(id);
+      pieces.push(document.createTextNode(text.slice(last, start)));
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'term-link';
+      button.dataset.term = id;
+      button.textContent = match[0];
+      button.setAttribute('aria-label', match[0] + ' - show definition');
+      pieces.push(button);
+      last = end;
+    }
+    if (!pieces.length) return;
+    pieces.push(document.createTextNode(text.slice(last)));
+    const parent = textNode.parentNode;
+    pieces.forEach(function (piece) { parent.insertBefore(piece, textNode); });
+    parent.removeChild(textNode);
+  }
+
+  // ---------------------------------------------------------------
+  // 4. THE POP-UP
+  // A native <dialog>: Escape closes it, focus stays inside it, and the
+  // page behind is dimmed. When it closes, focus goes back to the word
+  // that opened it.
+  // ---------------------------------------------------------------
+  const titleEl = dialog.querySelector('#vocab-title');
+  const bodyEl  = dialog.querySelector('#vocab-body');
+  const moreEl  = dialog.querySelector('#vocab-more');
+  let opener = null;
+
+  function open(id, button) {
+    const entry = VOCAB[id];
+    if (!entry) return;
+    opener = button;
+    titleEl.innerHTML = entry.title;
+    // The definition HTML comes from shared/vocabulary.html, written by the
+    // course author and inlined at build time - not from anything a visitor
+    // typed - so putting it in with innerHTML is safe here.
+    bodyEl.innerHTML = entry.html;
+    if (moreEl) moreEl.hash = '#' + id;
+    if (typeof dialog.showModal === 'function') { dialog.showModal(); } else { dialog.setAttribute('open', ''); }
+  }
+
+  document.addEventListener('click', function (e) {
+    const button = e.target.closest('.term-link');
+    if (button) { e.preventDefault(); open(button.dataset.term, button); }
+  });
+
+  dialog.querySelector('#vocab-close').addEventListener('click', function () { dialog.close(); });
+  // Clicking the dimmed backdrop (outside the pop-up's box) closes it too.
+  dialog.addEventListener('click', function (e) {
+    const box = dialog.getBoundingClientRect();
+    const outside = e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;
+    if (outside) dialog.close();
+  });
+  dialog.addEventListener('close', function () { if (opener) { opener.focus(); opener = null; } });
+})();
+  </script>
+</body>
+</html>
