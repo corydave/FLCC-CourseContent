@@ -1,4 +1,4 @@
-# PWAs
+# Installable Apps
 
 <div style="display:none;"><img src="https://docs.google.com/drawings/d/e/2PACX-1vQQAFVq2SiveV42CoJj9NZrHicMJ6E5R06WQ9OIruMSTL6jgZfx7eFPpwuLmzvdvED7lg3tLWoCzrzM/pub?w=907&amp;h=385" alt="The words PROGRESSIVE WEB APPS and the number 12." title="The words PROGRESSIVE WEB APPS and the number 12." width="0" height="0" style="display:none;" /></div>
 
